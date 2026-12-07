@@ -17,6 +17,9 @@ class DatabaseSeeder extends Seeder
             RoomAndUserSeeder::class,
             OperationalDemoSeeder::class,
             LogistikInventorySeeder::class,
+            LogistikWeaponSeeder::class,
+            OpsNominatifSeeder::class,
+            SdmPersonnelSeeder::class,
         ]);
     }
 }
