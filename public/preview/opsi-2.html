@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opsi 2: Editorial Dossier Kedinasan — Sistem Komando Kantor</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #f4f2ec;
+            color: #1c2430;
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+        .serif { font-family: Georgia, "Times New Roman", Times, serif; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        .switcher {
+            background: #0f1c2e; border-bottom: 2px solid #a67c2e; padding: 8px 20px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: #f8fafc;
+        }
+        .switcher a {
+            color: #cbd5e1; text-decoration: none; padding: 5px 12px; border-radius: 4px; border: 1px solid #334155; font-weight: 600;
+        }
+        .switcher a.active { background: #a67c2e; color: #fff; border-color: #a67c2e; }
+
+        /* Icon-Rail Left + Warm Alabaster Editorial Workspace */
+        .layout { display: grid; grid-template-columns: 72px 1fr; min-height: calc(100vh - 44px); }
+        @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .rail { display: none; } }
+
+        .rail {
+            background: #0f1c2e;
+            color: #cbd5e1;
+            display: flex; flex-direction: column; align-items: center; padding: 18px 0; gap: 14px;
+            border-right: 3px solid #a67c2e;
+        }
+        .rail-btn {
+            width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center;
+            font-size: 11px; font-weight: 700; color: #94a3b8; text-decoration: none;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .rail-btn.active { background: #a67c2e; color: #fff; border-color: #a67c2e; }
+
+        .paper-wrap { max-width: 1220px; width: 100%; margin: 0 auto; padding: 28px 30px; }
+
+        /* Institutional Masthead */
+        .masthead {
+            border-top: 3px solid #0f1c2e;
+            border-bottom: 1px solid #cbd5e1;
+            padding: 16px 0 18px;
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px;
+            margin-bottom: 24px;
+        }
+        .masthead-kicker { font-size: 11px; font-weight: 700; color: #a67c2e; letter-spacing: 1px; }
+        .masthead h1 { font-size: 28px; color: #0f1c2e; font-weight: 700; margin-top: 2px; }
+        .masthead-date { text-align: right; font-size: 12px; color: #475569; }
+
+        /* 2-Column Editorial Dossier */
+        .dossier { display: grid; grid-template-columns: 7fr 5fr; gap: 28px; align-items: start; }
+        @media (max-width: 960px) { .dossier { grid-template-columns: 1fr; } }
+
+        .sheet {
+            background: #ffffff;
+            border: 1px solid #dcd7cc;
+            box-shadow: 0 1px 4px rgba(15, 28, 46, 0.05);
+            padding: 22px 24px;
+        }
+        .sheet-title {
+            font-size: 16px; font-weight: 700; color: #0f1c2e;
+            padding-bottom: 10px; border-bottom: 2px solid #0f1c2e;
+            display: flex; justify-content: space-between; align-items: baseline;
+        }
+
+        /* Directory Rows (NOT Cards!) */
+        .dir-row {
+            display: grid;
+            grid-template-columns: 74px 1fr 120px 84px;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 4px;
+            border-bottom: 1px solid #ece8df;
+        }
+        .dir-row:last-child { border-bottom: 0; }
+        .dir-row:hover { background: #faf8f4; }
+        .dir-code {
+            font-size: 12px; font-weight: 700; color: #0f1c2e;
+            background: #f4f2ec; border: 1px solid #d4cbb8; text-align: center; padding: 4px 6px;
+        }
+        .dir-name { font-weight: 700; font-size: 14px; color: #0f1c2e; }
+        .dir-sub { font-size: 12px; color: #64748b; }
+        .dir-stat { font-size: 11.5px; color: #334155; text-align: right; }
+        .btn-navy {
+            display: inline-block; text-align: center; padding: 6px 12px;
+            background: #0f1c2e; color: #fff; font-size: 12px; font-weight: 600; text-decoration: none;
+        }
+        .btn-navy:hover { background: #a67c2e; }
+
+        /* Right Executive Brief */
+        .kpi-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+        .kpi-box {
+            background: #fff; border: 1px solid #dcd7cc; border-left: 4px solid #0f1c2e; padding: 14px 16px;
+        }
+        .kpi-box.gold { border-left-color: #a67c2e; }
+        .kpi-box .k { font-size: 11.5px; color: #64748b; }
+        .kpi-box .v { font-size: 26px; font-weight: 700; color: #0f1c2e; margin-top: 2px; }
+
+        .notice {
+            background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid #b45309;
+            padding: 12px 14px; font-size: 12.5px; color: #78350f; margin-bottom: 18px;
+        }
+        .log-item { padding: 10px 0; border-bottom: 1px dashed #dcd7cc; font-size: 12.5px; }
+        .log-item:last-child { border-bottom: 0; }
+    </style>
+</head>
+<body>
+    <div class="switcher">
+        <div style="font-weight:700;">OPSI 2 — EDITORIAL DOSSIER KEDINASAN <span class="mono" style="color:#eab308;">(Terang, Rail Ikon Navy + Direktori Baris Formal)</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a href="index.html">Semua Opsi</a>
+            <a href="opsi-1.html">Opsi 1: Bento Deck</a>
+            <a href="opsi-2.html" class="active">Opsi 2: Editorial Terang</a>
+            <a href="opsi-3.html">Opsi 3: Konsol 3-Panel</a>
+        </div>
+    </div>
+
+    <div class="layout">
+        <nav class="rail">
+            <a href="#" class="rail-btn active mono">ALL</a>
+            <a href="#" class="rail-btn mono">LOG</a>
+            <a href="#" class="rail-btn mono">OPS</a>
+            <a href="#" class="rail-btn mono">REN</a>
+            <a href="#" class="rail-btn mono">PRV</a>
+            <a href="#" class="rail-btn mono">YNM</a>
+            <a href="#" class="rail-btn mono">TIK</a>
+            <a href="#" class="rail-btn mono">KEU</a>
+        </nav>
+
+        <main class="paper-wrap">
+            <header class="masthead">
+                <div>
+                    <div class="masthead-kicker">MARKAS KOMANDO SATUAN BANTUAN TEKNIS</div>
+                    <h1 class="serif">Sistem Komando Kantor — 9 Ruangan</h1>
+                </div>
+                <div class="masthead-date">
+                    <div><strong>Komandan Pusat</strong> (superadmin)</div>
+                    <div class="mono">06 Desember 2026 &bull; Asia/Jakarta</div>
+                </div>
+            </header>
+
+            <div class="dossier">
+                <section class="sheet">
+                    <div class="sheet-title">
+                        <span class="serif">Direktori 9 Ruangan Satuan</span>
+                        <span class="mono" style="font-size:11px; color:#a67c2e;">9 AKTIF / TERISOLASI</span>
+                    </div>
+
+                    <div class="dir-row">
+                        <div class="dir-code mono">LOG</div>
+                        <div><div class="dir-name">Ruangan Logistik</div><div class="dir-sub">Senpi Piket, SIMSA, Inventaris Alsus, BA PDF+QR, Kios Wajah</div></div>
+                        <div class="dir-stat mono">42 brg &bull; 2 kios</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">OPS</div>
+                        <div><div class="dir-name">Ruang Ops</div><div class="dir-sub">Laporan Harian/Bulanan, Pusat Upload File, Sprin &amp; Media Pimpinan</div></div>
+                        <div class="dir-stat mono">11 arsip &bull; 3 giat</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">REN</div>
+                        <div><div class="dir-name">Ruang Perencanaan</div><div class="dir-sub">Renja, DIPA, SAKIP, e-Monev, Revisi SAKTI &amp; Pasgegana</div></div>
+                        <div class="dir-stat mono">7 dok &bull; 90,9%</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">PROV</div>
+                        <div><div class="dir-name">Ruangan Provost</div><div class="dir-sub">Arsip ABK Bulanan Privat, Rekap Absen &amp; Pembinaan Disiplin</div></div>
+                        <div class="dir-stat mono">54 pers &bull; 100%</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">YANMA</div>
+                        <div><div class="dir-name">Ruang Yanma Bantek</div><div class="dir-sub">Angkutan Dinas, Mess, Protokoler/Korsik &amp; Pam Markas</div></div>
+                        <div class="dir-stat mono">6 ranmor &bull; Aman</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">TIK</div>
+                        <div><div class="dir-name">Ruangan TIK</div><div class="dir-sub">Jaringan Radio Komando &amp; Server Internal</div></div>
+                        <div class="dir-stat mono">Arsip &amp; Giat</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">KEU</div>
+                        <div><div class="dir-name">Ruang Keuangan</div><div class="dir-sub">Perwabkeu, Pencairan &amp; Buku Kas Satuan</div></div>
+                        <div class="dir-stat mono">Arsip &amp; Giat</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">TAUD</div>
+                        <div><div class="dir-name">Ruang TAUD</div><div class="dir-sub">Agenda Surat Masuk/Keluar &amp; Disposisi Pimpinan</div></div>
+                        <div class="dir-stat mono">Arsip &amp; Giat</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                    <div class="dir-row">
+                        <div class="dir-code mono">SDM</div>
+                        <div><div class="dir-name">Ruang SDM</div><div class="dir-sub">Personel, UKP/KGB &amp; Perawatan Anggota</div></div>
+                        <div class="dir-stat mono">Arsip &amp; Giat</div>
+                        <a href="#" class="btn-navy">Masuk</a>
+                    </div>
+                </section>
+
+                <div>
+                    <div class="kpi-row">
+                        <div class="kpi-box"><div class="k">Total Arsip Privat</div><div class="v serif">48</div></div>
+                        <div class="kpi-box gold"><div class="k">Kegiatan Berjalan</div><div class="v serif">12</div></div>
+                        <div class="kpi-box gold"><div class="k">Inventaris Logistik</div><div class="v serif">42</div></div>
+                        <div class="kpi-box"><div class="k">Personel Aktif</div><div class="v serif">14</div></div>
+                    </div>
+
+                    <div class="notice">
+                        <strong>Perlu Perhatian Pimpinan:</strong> 1 surat SIMSA telah kedaluwarsa dan 1 item stok massal Logistik (`LOG-KBL-001`) di bawah batas minimum.
+                    </div>
+
+                    <section class="sheet">
+                        <div class="sheet-title">
+                            <span class="serif">Catatan Audit Terbaru</span>
+                            <span class="mono" style="font-size:11px; color:#64748b;">LIVE</span>
+                        </div>
+                        <div class="log-item"><span class="mono" style="color:#a67c2e; font-weight:700;">[LOG]</span> BA Serah Terima 001/BA-ST/XII/2026 diterbitkan via Kios Keluar.</div>
+                        <div class="log-item"><span class="mono" style="color:#a67c2e; font-weight:700;">[OPS]</span> Paket Dokumentasi PDF Giat Ops dikirim ke Pimpinan Satuan.</div>
+                        <div class="log-item"><span class="mono" style="color:#a67c2e; font-weight:700;">[PROV]</span> Unggah Arsip ABK November 2026 ke penyimpanan privat.</div>
+                        <div class="log-item"><span class="mono" style="color:#a67c2e; font-weight:700;">[REN]</span> Input realisasi anggaran 90,97% &amp; status e-Monev selesai.</div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

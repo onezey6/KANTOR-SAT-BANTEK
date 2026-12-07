@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opsi 5: Nordic Frost Minimalist — Sistem Komando Kantor</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #ffffff;
+            color: #0f172a;
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        .switcher {
+            background: #0f172a; padding: 8px 20px; color: #f8fafc;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+        }
+        .switcher a { color: #cbd5e1; text-decoration: none; padding: 5px 11px; border-radius: 6px; border: 1px solid #334155; font-weight: 600; }
+        .switcher a.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+        .shell { display: grid; grid-template-columns: 248px 1fr; min-height: calc(100vh - 44px); }
+        @media (max-width: 860px) { .shell { grid-template-columns: 1fr; } .side { display: none; } }
+
+        .side {
+            background: #f8fafc; border-right: 1px solid #e2e8f0; padding: 20px 16px;
+            display: flex; flex-direction: column; gap: 18px;
+        }
+        .side-brand { font-weight: 800; font-size: 15px; color: #0f172a; display: flex; align-items: center; gap: 10px; }
+        .side-dot { width: 28px; height: 28px; border-radius: 8px; background: #2563eb; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+        .side-group { font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 6px; padding-left: 10px; }
+        .side-link {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #334155; text-decoration: none; font-weight: 500;
+        }
+        .side-link.active { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+        .side-link:hover:not(.active) { background: #f1f5f9; }
+
+        .main { padding: 24px 32px; max-width: 1160px; width: 100%; }
+        .top-search {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            padding-bottom: 20px; border-bottom: 1px solid #e2e8f0; margin-bottom: 24px;
+        }
+        .search-box {
+            width: 340px; max-width: 100%; padding: 9px 14px; border-radius: 10px;
+            border: 1px solid #cbd5e1; background: #f8fafc; font-size: 13px; color: #334155;
+        }
+        .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+        @media (max-width: 680px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+        .kpi {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .kpi .l { font-size: 12px; color: #64748b; }
+        .kpi .n { font-size: 26px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+
+        .room-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        @media (max-width: 780px) { .room-cards { grid-template-columns: repeat(2, 1fr); } }
+        .rc {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+            transition: all 0.15s ease;
+        }
+        .rc:hover { border-color: #2563eb; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.08); transform: translateY(-2px); }
+        .badge-icon {
+            display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;
+        }
+        .b-blue { background: #eff6ff; color: #1d4ed8; }
+        .b-emerald { background: #ecfdf5; color: #047857; }
+        .b-amber { background: #fffbeb; color: #b45309; }
+        .b-rose { background: #fff1f2; color: #be123c; }
+        .b-indigo { background: #eef2ff; color: #4338ca; }
+        .rc h3 { font-size: 15px; font-weight: 700; margin-top: 10px; }
+        .rc p { font-size: 12.5px; color: #64748b; margin-top: 4px; }
+        .rc-btn {
+            display: inline-block; text-align: center; padding: 8px 12px; border-radius: 8px;
+            background: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a; font-size: 12px; font-weight: 600; text-decoration: none;
+        }
+        .rc:hover .rc-btn { background: #2563eb; color: #fff; border-color: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="switcher">
+        <div style="font-weight:700;">OPSI 5 — NORDIC FROST MINIMALIST <span class="mono" style="color:#60a5fa;">(Putih Bersih Modern, Warna Identitas Unik per Ruangan)</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a href="index.html">Semua Opsi</a>
+            <a href="opsi-4.html">Opsi 4: Crimson Gold</a>
+            <a href="opsi-5.html" class="active">Opsi 5: Nordic Putih</a>
+            <a href="opsi-6.html">Opsi 6: Bottom Dock</a>
+        </div>
+    </div>
+
+    <div class="shell">
+        <aside class="side">
+            <div class="side-brand"><span class="side-dot mono">9R</span> Komando Kantor</div>
+            <div>
+                <div class="side-group">Navigasi Utama</div>
+                <a href="#" class="side-link active">Portal 9 Ruangan</a>
+                <a href="#" class="side-link">Log Aktivitas Global</a>
+            </div>
+            <div>
+                <div class="side-group">Pintasan Cepat</div>
+                <a href="#" class="side-link">Ruangan Logistik <span class="mono" style="font-size:11px; color:#2563eb;">LOG</span></a>
+                <a href="#" class="side-link">Kios Piket Wajah <span class="mono" style="font-size:11px; color:#047857;">CAM</span></a>
+                <a href="#" class="side-link">Ruang Ops <span class="mono" style="font-size:11px; color:#4338ca;">OPS</span></a>
+                <a href="#" class="side-link">Perencanaan <span class="mono" style="font-size:11px; color:#b45309;">REN</span></a>
+                <a href="#" class="side-link">Provost <span class="mono" style="font-size:11px; color:#be123c;">PRV</span></a>
+                <a href="#" class="side-link">Yanma Bantek <span class="mono" style="font-size:11px; color:#64748b;">YNM</span></a>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="top-search">
+                <div>
+                    <h1 style="font-size:22px; font-weight:800;">Selamat Datang, Komandan Pusat</h1>
+                    <p style="font-size:13px; color:#64748b;">Semua 9 ruangan aktif dan berjalan dalam mode isolasi aman.</p>
+                </div>
+                <input type="text" class="search-box" placeholder="Cari ruangan, barang logistik, atau nomor BA...">
+            </div>
+
+            <div class="kpi-strip">
+                <div class="kpi"><div class="l">Ruangan Aktif</div><div class="n">9</div></div>
+                <div class="kpi"><div class="l">Arsip Digital</div><div class="n" style="color:#2563eb;">48</div></div>
+                <div class="kpi"><div class="l">Inventaris Logistik</div><div class="n" style="color:#047857;">42</div></div>
+                <div class="kpi"><div class="l">Perlu Perhatian</div><div class="n" style="color:#be123c;">2</div></div>
+            </div>
+
+            <div class="room-cards">
+                <article class="rc"><div><span class="badge-icon b-blue mono">LOG</span><h3>Ruangan Logistik</h3><p>Senpi Piket, SIMSA, Inventaris Alsus, BA PDF+QR &amp; Kios Wajah.</p></div><a href="#" class="rc-btn">Masuk Ruangan</a></article>
+                <article class="rc"><div><span class="badge-icon b-indigo mono">OPS</span><h3>Ruang Ops</h3><p>Laporan Harian/Bulanan, Pusat Upload File, Sprin &amp; Media Pimpinan.</p></div><a href="#" class="rc-btn">Masuk Ruangan</a></article>
+                <article class="rc"><div><span class="badge-icon b-amber mono">REN</span><h3>Ruang Perencanaan</h3><p>Renja, DIPA, LKIP, e-Monev, Revisi SAKTI &amp; Pasgegana.</p></div><a href="#" class="rc-btn">Masuk Ruangan</a></article>
+                <article class="rc"><div><span class="badge-icon b-rose mono">PROV</span><h3>Ruangan Provost</h3><p>Upload &amp; Arsip ABK Privat, Absen Bulanan &amp; Pembinaan Disiplin.</p></div><a href="#" class="rc-btn">Masuk Ruangan</a></article>
+                <article class="rc"><div><span class="badge-icon b-emerald mono">YANMA</span><h3>Ruang Yanma Bantek</h3><p>Angkutan Dinas, Gedung/Mess, Protokoler &amp; Pam Markas.</p></div><a href="#" class="rc-btn">Masuk Ruangan</a></article>
+                <article class="rc"><div><span class="badge-icon b-blue mono">TIK / KEU / TAUD / SDM</span><h3>4 Ruangan Pendukung</h3><p>Arsip Digital Privat &amp; Kegiatan Ruangan untuk TIK, KEU, TAUD, SDM.</p></div><a href="#" class="rc-btn">Lihat Semua</a></article>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

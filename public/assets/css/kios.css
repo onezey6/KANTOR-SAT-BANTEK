@@ -1,0 +1,308 @@
+body.kios-body {
+    background: #0b1626;
+    color: #e9eef7;
+    overflow-x: hidden;
+}
+
+.kios-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.kios-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .7rem 1.1rem;
+    background: #0f2038;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+
+.kios-brand {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+}
+
+.kios-brand-mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: .55rem;
+    background: #2f7dd1;
+    font-weight: 700;
+    color: #fff;
+}
+
+.kios-brand strong {
+    display: block;
+    line-height: 1.1;
+}
+
+.kios-brand small {
+    color: #9db0cb;
+    font-size: .75rem;
+}
+
+.kios-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: .85rem;
+    color: #c5d2e5;
+}
+
+.kios-clock {
+    font-variant-numeric: tabular-nums;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.kios-flashes {
+    padding: .75rem 1rem 0;
+}
+
+.kios-top a {
+    color: #cfe0f7;
+    text-decoration: none;
+}
+
+.kios-top a:hover {
+    color: #fff;
+}
+
+.kios-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+    gap: 1rem;
+    padding: 1rem;
+    align-items: start;
+}
+
+.kios-camera {
+    position: relative;
+    background: #000;
+    border-radius: .75rem;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border: 1px solid rgba(255, 255, 255, .12);
+}
+
+.kios-camera video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.kios-camera-status {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: .45rem .7rem;
+    background: rgba(0, 0, 0, .55);
+    font-size: .8rem;
+    color: #dbe6f5;
+}
+
+.kios-camera-status.is-error {
+    background: rgba(160, 30, 30, .8);
+}
+
+.kios-scan {
+    margin-top: .85rem;
+    background: #12263f;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: .75rem;
+    padding: .85rem;
+}
+
+.kios-scan label {
+    display: block;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #9db0cb;
+    margin-bottom: .35rem;
+}
+
+.kios-scan input {
+    width: 100%;
+    border: 0;
+    border-radius: .5rem;
+    padding: .7rem .85rem;
+    font-size: 1.45rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .02em;
+    background: #f7faff;
+    color: #0b1626;
+}
+
+.kios-scan input:focus {
+    outline: 3px solid #2f7dd1;
+    outline-offset: 1px;
+}
+
+.kios-scan .form-text {
+    color: #9db0cb;
+}
+
+.kios-danger-link {
+    color: #ffb3b3;
+    text-decoration: none;
+    font-size: .8rem;
+}
+
+.kios-danger-link:hover {
+    color: #fff;
+}
+
+.kios-panel {
+    background: #f7f9fd;
+    color: #1c2b40;
+    border-radius: .75rem;
+    padding: 1rem;
+    min-height: 200px;
+}
+
+.kios-panel .section-title {
+    font-size: .72rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #667896;
+    font-weight: 700;
+    margin-bottom: .4rem;
+}
+
+.kios-panel .kios-message {
+    border-radius: .5rem;
+}
+
+.kios-person {
+    display: flex;
+    gap: .65rem;
+    align-items: center;
+    padding: .6rem .65rem;
+    border: 1px solid #d9e2ef;
+    border-radius: .55rem;
+    background: #fff;
+}
+
+.kios-avatar {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #e4eefb;
+    color: #23527c;
+    font-weight: 700;
+}
+
+.kios-item-row {
+    display: flex;
+    gap: .6rem;
+    align-items: center;
+    padding: .45rem 0;
+    border-bottom: 1px dashed #dde5f0;
+}
+
+.kios-item-row:last-child {
+    border-bottom: 0;
+}
+
+.kios-item-check {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #e6ebf3;
+    color: #7c8ba3;
+    font-size: .85rem;
+    flex: 0 0 26px;
+}
+
+.kios-item-check.is-done {
+    background: #1f9d55;
+    color: #fff;
+}
+
+.kios-item-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.kios-item-name strong {
+    display: block;
+    font-size: .9rem;
+}
+
+.kios-item-name small {
+    color: #667896;
+}
+
+.kios-thumb {
+    width: 44px;
+    height: 33px;
+    object-fit: cover;
+    border-radius: .3rem;
+    border: 1px solid #cfd9e6;
+}
+
+.kios-thumb-empty {
+    width: 44px;
+    height: 33px;
+    border-radius: .3rem;
+    border: 1px dashed #cfd9e6;
+    display: grid;
+    place-items: center;
+    color: #a8b6c9;
+    font-size: .7rem;
+}
+
+.kios-success {
+    text-align: center;
+    padding: 1rem .5rem;
+}
+
+.kios-success .kios-success-mark {
+    font-size: 2.2rem;
+    line-height: 1;
+    color: #1f9d55;
+}
+
+.kios-success .kios-success-number {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: .35rem 0;
+}
+
+.kios-hint {
+    color: #667896;
+    font-size: .85rem;
+}
+
+.kios-progress {
+    height: 7px;
+    border-radius: 999px;
+    background: #e2e9f4;
+    overflow: hidden;
+}
+
+.kios-progress > span {
+    display: block;
+    height: 100%;
+    background: #1f9d55;
+}
+
+@media (max-width: 991.98px) {
+    .kios-grid {
+        grid-template-columns: 1fr;
+    }
+}

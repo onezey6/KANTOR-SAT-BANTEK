@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opsi 1: Bento Command Deck — Sistem Komando Kantor</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #080c14;
+            background-image: radial-gradient(circle at 15% 0%, rgba(20, 184, 166, 0.14), transparent 38%),
+                              radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.10), transparent 40%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            line-height: 1.45;
+        }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        /* Top Switcher Strip */
+        .switcher {
+            background: #020617; border-bottom: 1px solid #1e293b; padding: 8px 20px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+        }
+        .switcher a {
+            color: #94a3b8; text-decoration: none; padding: 5px 12px; border-radius: 6px; border: 1px solid #1e293b; font-weight: 600;
+        }
+        .switcher a.active { background: #14b8a6; color: #042f2e; border-color: #14b8a6; }
+        .switcher a:hover:not(.active) { border-color: #14b8a6; color: #fff; }
+
+        /* Floating Top Nav (No Left Sidebar!) */
+        .wrap { max-width: 1280px; margin: 0 auto; padding: 22px; }
+        .top-dock {
+            background: rgba(17, 24, 39, 0.85);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 18px;
+            padding: 12px 20px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+            margin-bottom: 22px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-mark {
+            width: 38px; height: 38px; border-radius: 12px;
+            background: linear-gradient(135deg, #14b8a6, #0ea5e9);
+            display: grid; place-items: center; font-weight: 800; color: #042f2e; font-size: 14px;
+        }
+        .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .nav-pill {
+            padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+            color: #cbd5e1; text-decoration: none; background: transparent; border: 1px solid transparent;
+        }
+        .nav-pill.active { background: rgba(20, 184, 166, 0.16); color: #2dd4bf; border-color: rgba(20, 184, 166, 0.4); }
+        .nav-pill:hover:not(.active) { background: rgba(255,255,255,0.05); }
+
+        /* Asymmetric Bento Layout */
+        .bento-main {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 960px) { .bento-main { grid-template-columns: 1fr; } }
+
+        .card {
+            background: rgba(17, 24, 39, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 18px;
+            padding: 20px;
+        }
+        .hero-bento {
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0.16) 0%, rgba(17, 24, 39, 0.92) 60%);
+            border: 1px solid rgba(45, 212, 191, 0.3);
+            display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+        }
+        .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-start; }
+        .hero-h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.3px; }
+        .hero-sub { font-size: 13px; color: #94a3b8; margin-top: 4px; max-width: 520px; }
+        .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .btn-teal {
+            background: #14b8a6; color: #042f2e; font-weight: 700; font-size: 12px;
+            padding: 9px 15px; border-radius: 10px; border: 0; cursor: pointer;
+        }
+        .btn-ghost {
+            background: rgba(255,255,255,0.06); color: #e2e8f0; font-weight: 600; font-size: 12px;
+            padding: 9px 15px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); cursor: pointer;
+        }
+
+        .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        @media (max-width: 600px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+        .kpi-tile {
+            background: rgba(8, 12, 20, 0.65); border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 12px; padding: 12px;
+        }
+        .kpi-tile .lbl { font-size: 11px; color: #94a3b8; }
+        .kpi-tile .num { font-size: 22px; font-weight: 800; margin-top: 4px; }
+
+        /* Compact 3x3 Bento Room Tiles */
+        .rooms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+        @media (max-width: 720px) { .rooms-grid { grid-template-columns: repeat(2, 1fr); } }
+        .room-tile {
+            background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 14px; padding: 14px; transition: all 0.15s ease; cursor: pointer;
+        }
+        .room-tile:hover { border-color: #2dd4bf; transform: translateY(-2px); }
+        .room-tile-top { display: flex; justify-content: space-between; align-items: center; }
+        .code-chip { font-size: 11px; font-weight: 700; color: #2dd4bf; background: rgba(20, 184, 166, 0.14); padding: 2px 8px; border-radius: 6px; }
+        .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+        .room-tile h3 { font-size: 14px; font-weight: 700; margin-top: 10px; }
+        .room-tile p { font-size: 11.5px; color: #94a3b8; margin-top: 3px; }
+        .room-meta { display: flex; gap: 10px; margin-top: 10px; font-size: 11px; color: #cbd5e1; }
+
+        /* Right Feed Column */
+        .stack { display: flex; flex-direction: column; gap: 16px; }
+        .alert-item {
+            padding: 12px; border-radius: 12px; margin-top: 10px; font-size: 12px;
+            background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); color: #fda4af;
+        }
+        .alert-item.warn {
+            background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: #fcd34d;
+        }
+        .feed-row { padding: 10px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12); font-size: 12px; }
+        .feed-row:last-child { border-bottom: 0; }
+    </style>
+</head>
+<body>
+    <div class="switcher">
+        <div style="font-weight:700; color:#f8fafc;">OPSI 1 — BENTO COMMAND DECK <span class="mono" style="color:#2dd4bf;">(Tanpa Sidebar Kiri, Navigasi Atas + Bento Grid)</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a href="index.html">Semua Opsi</a>
+            <a href="opsi-1.html" class="active">Opsi 1: Bento Deck</a>
+            <a href="opsi-2.html">Opsi 2: Editorial Terang</a>
+            <a href="opsi-3.html">Opsi 3: Konsol 3-Panel</a>
+        </div>
+    </div>
+
+    <div class="wrap">
+        <header class="top-dock">
+            <div class="brand">
+                <div class="brand-mark mono">BK</div>
+                <div>
+                    <div style="font-weight:800; font-size:15px;">Komando Satuan Bantek</div>
+                    <div class="mono" style="font-size:11px; color:#2dd4bf;">9 RUANGAN TERISOLASI</div>
+                </div>
+            </div>
+            <nav class="nav-pills">
+                <a href="#" class="nav-pill active">Portal 9 Ruangan</a>
+                <a href="#" class="nav-pill">Logistik &amp; Senpi</a>
+                <a href="#" class="nav-pill">Kios Piket</a>
+                <a href="#" class="nav-pill">Ruang Ops</a>
+                <a href="#" class="nav-pill">Perencanaan</a>
+                <a href="#" class="nav-pill">Provost</a>
+                <a href="#" class="nav-pill">Yanma</a>
+            </nav>
+            <div style="font-size:12px; text-align:right;">
+                <div style="font-weight:600;">Komandan Pusat</div>
+                <div class="mono" style="font-size:11px; color:#94a3b8;">superadmin</div>
+            </div>
+        </header>
+
+        <div class="bento-main">
+            <div>
+                <section class="card hero-bento">
+                    <div class="hero-top">
+                        <div>
+                            <div class="mono" style="font-size:11px; color:#2dd4bf;">KESIAPAN OPERASIONAL HARIAN</div>
+                            <h1 class="hero-h1">Kendali Terpadu 9 Ruangan Satuan</h1>
+                            <p class="hero-sub">Navigasi tanpa sidebar kiri untuk ruang kerja ekstra lega. Seluruh ruangan, kios wajah, dan laporan operasional dapat dijangkau dalam satu klik.</p>
+                        </div>
+                        <div class="quick-actions">
+                            <button class="btn-teal">Buka Kios Piket</button>
+                            <button class="btn-ghost">Input Laporan Ops</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-strip">
+                        <div class="kpi-tile"><div class="lbl">Ruangan Siaga</div><div class="num mono" style="color:#34d399;">9 / 9</div></div>
+                        <div class="kpi-tile"><div class="lbl">Barang Logistik</div><div class="num mono" style="color:#2dd4bf;">42</div></div>
+                        <div class="kpi-tile"><div class="lbl">Peminjaman Aktif</div><div class="num mono" style="color:#fbbf24;">5</div></div>
+                        <div class="kpi-tile"><div class="lbl">Arsip Privat</div><div class="num mono">48</div></div>
+                    </div>
+                </section>
+
+                <section class="rooms-grid">
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">LOG</span><span class="dot-live"></span></div><h3>Ruangan Logistik</h3><p>Senpi, Inventaris Alsus, BA PDF+QR &amp; Kios Wajah</p><div class="room-meta mono"><span>42 item</span><span>2 kios</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">OPS</span><span class="dot-live"></span></div><h3>Ruang Ops</h3><p>Laporan Harian/Bulanan, Sprin &amp; Media Pimpinan</p><div class="room-meta mono"><span>11 arsip</span><span>3 giat</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">REN</span><span class="dot-live"></span></div><h3>Ruang Perencanaan</h3><p>Renja, DIPA, SAKIP, e-Monev &amp; Revisi SAKTI</p><div class="room-meta mono"><span>7 dok</span><span>90.9%</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">PROV</span><span class="dot-live"></span></div><h3>Ruangan Provost</h3><p>Upload ABK Privat, Absen Bulanan &amp; Pembinaan</p><div class="room-meta mono"><span>54 pers</span><span>100%</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">YANMA</span><span class="dot-live"></span></div><h3>Ruang Yanma Bantek</h3><p>Angkutan, Mess Dinas, Korsik &amp; Pam Markas</p><div class="room-meta mono"><span>6 ranmor</span><span>Aman</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">TIK</span><span class="dot-live"></span></div><h3>Ruangan TIK</h3><p>Jaringan Radio Komando &amp; Server Satuan</p><div class="room-meta mono"><span>Siaga</span><span>Online</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">KEU</span><span class="dot-live"></span></div><h3>Ruang Keuangan</h3><p>Perwabkeu, Pencairan &amp; Buku Kas Tunkin</p><div class="room-meta mono"><span>Tertib</span><span>Aktif</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">TAUD</span><span class="dot-live"></span></div><h3>Ruang TAUD</h3><p>Agenda Surat Masuk/Keluar &amp; Disposisi</p><div class="room-meta mono"><span>Aktif</span><span>Arsip</span></div></div>
+                    <div class="room-tile"><div class="room-tile-top"><span class="code-chip mono">SDM</span><span class="dot-live"></span></div><h3>Ruang SDM</h3><p>Data Personel, UKP/KGB &amp; Perawatan Anggota</p><div class="room-meta mono"><span>54 pers</span><span>Aktif</span></div></div>
+                </section>
+            </div>
+
+            <aside class="stack">
+                <section class="card">
+                    <div style="font-weight:700; font-size:14px;">Peringatan Dini Komando</div>
+                    <div class="alert-item"><strong>SIMSA Kedaluwarsa:</strong> SIMSA/019/XI/2025 a.n. Aipda Dedi Kurniawan perlu perpanjangan.</div>
+                    <div class="alert-item warn"><strong>Stok Logistik Menipis:</strong> LOG-KBL-001 (Kabel Roll Taktis) tersisa 2 unit (min 5).</div>
+                </section>
+
+                <section class="card">
+                    <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Aktivitas Lintas Ruangan</div>
+                    <div class="feed-row"><div class="mono" style="font-size:11px; color:#2dd4bf;">LOG &bull; 14:22 WIB</div><div>BA Serah Terima 001/BA-ST/XII/2026 diterbitkan di Kios Keluar.</div></div>
+                    <div class="feed-row"><div class="mono" style="font-size:11px; color:#2dd4bf;">OPS &bull; 14:05 WIB</div><div>Dokumentasi PDF Giat Ops dikirim ke Pimpinan Satuan.</div></div>
+                    <div class="feed-row"><div class="mono" style="font-size:11px; color:#2dd4bf;">PROV &bull; 13:40 WIB</div><div>Arsip ABK Bulanan diunggah ke private storage.</div></div>
+                    <div class="feed-row"><div class="mono" style="font-size:11px; color:#2dd4bf;">REN &bull; 12:15 WIB</div><div>Update revisi SAKTI REV-SAKTI-03/ASTAMARENA.</div></div>
+                </section>
+            </aside>
+        </div>
+    </div>
+</body>
+</html>

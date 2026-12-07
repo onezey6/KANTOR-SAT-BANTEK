@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opsi 3: Konsol Taktis 3-Panel — Sistem Komando Kantor</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #060a09;
+            color: #e2ece9;
+            min-height: 100vh;
+            line-height: 1.4;
+        }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        .switcher {
+            background: #030605; border-bottom: 1px solid #182924; padding: 8px 20px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+        }
+        .switcher a {
+            color: #93aca5; text-decoration: none; padding: 5px 12px; border-radius: 2px; border: 1px solid #1f3630; font-weight: 600;
+        }
+        .switcher a.active { background: #10b981; color: #032018; border-color: #10b981; }
+
+        /* 3-Zone Tactical Command Console */
+        .console {
+            display: grid;
+            grid-template-columns: 230px 1fr 290px;
+            min-height: calc(100vh - 44px);
+        }
+        @media (max-width: 1080px) { .console { grid-template-columns: 210px 1fr; } .right-drawer { display: none; } }
+        @media (max-width: 720px) { .console { grid-template-columns: 1fr; } .left-dock { display: none; } }
+
+        .left-dock {
+            background: #09100e;
+            border-right: 1px solid #182924;
+            padding: 16px 12px;
+            display: flex; flex-direction: column; gap: 14px;
+        }
+        .dock-head {
+            border: 1px solid #1f3630; background: #060a09; padding: 10px;
+        }
+        .dock-lbl { font-size: 10px; color: #10b981; letter-spacing: 0.8px; font-weight: 700; }
+        .tree-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 7px 10px; font-size: 12.5px; color: #b7ccc6; text-decoration: none;
+            border-left: 2px solid transparent; margin-bottom: 2px;
+        }
+        .tree-item.active { background: rgba(16, 185, 129, 0.12); color: #34d399; border-left-color: #10b981; font-weight: 700; }
+        .led { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
+        .led.warn { background: #eab308; }
+
+        /* Center Matrix */
+        .center-pane { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+        .telemetry-bar {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        }
+        @media (max-width: 640px) { .telemetry-bar { grid-template-columns: repeat(2, 1fr); } }
+        .tel-box {
+            background: #0c1412; border: 1px solid #1b2e28; padding: 12px 14px;
+            position: relative;
+        }
+        .tel-box::before {
+            content: ""; position: absolute; top: 0; left: 0; width: 10px; height: 2px; background: #10b981;
+        }
+        .tel-k { font-size: 11px; color: #7fa097; }
+        .tel-v { font-size: 24px; font-weight: 800; margin-top: 4px; color: #f0fdf9; }
+
+        .sector-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        @media (max-width: 820px) { .sector-grid { grid-template-columns: repeat(2, 1fr); } }
+        .sector {
+            background: #0c1412; border: 1px solid #1b2e28; padding: 14px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+        }
+        .sector:hover { border-color: #10b981; }
+        .sector-top { display: flex; justify-content: space-between; align-items: center; }
+        .sector-code { font-size: 12px; font-weight: 800; color: #10b981; }
+        .sector-status { font-size: 10px; padding: 2px 6px; border: 1px solid rgba(16,185,129,0.4); color: #34d399; }
+        .sector-name { font-size: 14px; font-weight: 700; }
+        .bar-track { height: 4px; background: #15241f; width: 100%; overflow: hidden; }
+        .bar-fill { height: 100%; background: #10b981; }
+        .sector-links { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sector-links a {
+            font-size: 11px; color: #a7c4bc; text-decoration: none; padding: 3px 8px;
+            background: #060a09; border: 1px solid #1b2e28;
+        }
+        .sector-links a:hover { border-color: #10b981; color: #34d399; }
+
+        /* Right Live Inspector Drawer */
+        .right-drawer {
+            background: #09100e;
+            border-left: 1px solid #182924;
+            padding: 16px 14px;
+            display: flex; flex-direction: column; gap: 16px;
+        }
+        .drawer-title {
+            font-size: 11px; font-weight: 700; color: #10b981; letter-spacing: 0.8px;
+            padding-bottom: 8px; border-bottom: 1px solid #182924;
+        }
+        .alert-row {
+            padding: 9px 10px; background: rgba(239, 68, 68, 0.1); border-left: 3px solid #ef4444;
+            font-size: 11.5px; color: #fca5a5;
+        }
+        .alert-row.amber {
+            background: rgba(234, 179, 8, 0.1); border-left-color: #eab308; color: #fde047;
+        }
+        .stream-item {
+            padding: 8px 0; border-bottom: 1px solid #14221e; font-size: 11.5px; color: #b7ccc6;
+        }
+    </style>
+</head>
+<body>
+    <div class="switcher">
+        <div style="font-weight:700; color:#f0fdf9;">OPSI 3 — KONSOL TAKTIS 3-PANEL <span class="mono" style="color:#34d399;">(Radar Hijau-Militer, Tree Kiri + Matriks Tengah + Live Drawer Kanan)</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a href="index.html">Semua Opsi</a>
+            <a href="opsi-1.html">Opsi 1: Bento Deck</a>
+            <a href="opsi-2.html">Opsi 2: Editorial Terang</a>
+            <a href="opsi-3.html" class="active">Opsi 3: Konsol 3-Panel</a>
+        </div>
+    </div>
+
+    <div class="console">
+        <aside class="left-dock">
+            <div class="dock-head">
+                <div class="dock-lbl mono">SATUAN BANTEK // NOC</div>
+                <div style="font-weight:800; font-size:14px; margin-top:2px;">POSKO 9 RUANGAN</div>
+            </div>
+            <div>
+                <div class="dock-lbl mono" style="margin-bottom:6px; padding-left:10px;">SEKTOR RUANGAN</div>
+                <a href="#" class="tree-item active"><span>[LOG] Logistik</span><span class="led warn"></span></a>
+                <a href="#" class="tree-item"><span>[OPS] Ruang Ops</span><span class="led"></span></a>
+                <a href="#" class="tree-item"><span>[REN] Perencanaan</span><span class="led"></span></a>
+                <a href="#" class="tree-item"><span>[PRV] Provost</span><span class="led"></span></a>
+                <a href="#" class="tree-item"><span>[YNM] Yanma Bantek</span><span class="led"></span></a>
+                <a href="#" class="tree-item"><span>[TIK] Ruang TIK</span><span class="led"></span></a>
+                <a href="#" class="tree-item"><span>[KEU] Keuangan</span><span class="led"></span></a>
+                <a href="#" class="tree-item"><span>[TUD] Ruang TAUD</span><span class="led"></span></a>
+                <a href="#" class="tree-item"><span>[SDM] Ruang SDM</span><span class="led"></span></a>
+            </div>
+            <div style="margin-top:auto; border-top:1px solid #182924; padding-top:12px; font-size:11px; color:#7fa097;">
+                <div>Operator: <strong style="color:#e2ece9;">superadmin</strong></div>
+                <div class="mono" style="color:#10b981; margin-top:2px;">ISOLASI RBAC: AKTIF</div>
+            </div>
+        </aside>
+
+        <main class="center-pane">
+            <div class="telemetry-bar">
+                <div class="tel-box"><div class="tel-k mono">RUANGAN ONLINE</div><div class="tel-v mono" style="color:#10b981;">09 / 09</div></div>
+                <div class="tel-box"><div class="tel-k mono">SENPI DI GUDANG</div><div class="tel-v mono">02 UNIT</div></div>
+                <div class="tel-box"><div class="tel-k mono">INVENTARIS SIAP</div><div class="tel-v mono" style="color:#34d399;">35 ITEM</div></div>
+                <div class="tel-box"><div class="tel-k mono">ALERT KEAMANAN</div><div class="tel-v mono" style="color:#eab308;">02 ITEM</div></div>
+            </div>
+
+            <div class="sector-grid">
+                <div class="sector">
+                    <div class="sector-top"><span class="sector-code mono">SEC-01 // LOG</span><span class="sector-status mono">SIAGA</span></div>
+                    <div class="sector-name">Ruangan Logistik</div>
+                    <div class="bar-track"><div class="bar-fill" style="width:92%"></div></div>
+                    <div class="sector-links mono"><a href="#">Senpi</a><a href="#">Barang</a><a href="#">Kios</a><a href="#">BA PDF</a></div>
+                </div>
+                <div class="sector">
+                    <div class="sector-top"><span class="sector-code mono">SEC-02 // OPS</span><span class="sector-status mono">SIAGA</span></div>
+                    <div class="sector-name">Ruang Ops</div>
+                    <div class="bar-track"><div class="bar-fill" style="width:88%"></div></div>
+                    <div class="sector-links mono"><a href="#">Laporan</a><a href="#">Upload</a><a href="#">Sprin</a><a href="#">Media</a></div>
+                </div>
+                <div class="sector">
+                    <div class="sector-top"><span class="sector-code mono">SEC-03 // REN</span><span class="sector-status mono">90.9%</span></div>
+                    <div class="sector-name">Ruang Perencanaan</div>
+                    <div class="bar-track"><div class="bar-fill" style="width:91%"></div></div>
+                    <div class="sector-links mono"><a href="#">DIPA</a><a href="#">SAKTI</a><a href="#">Anev</a></div>
+                </div>
+                <div class="sector">
+                    <div class="sector-top"><span class="sector-code mono">SEC-04 // PROV</span><span class="sector-status mono">SIAGA</span></div>
+                    <div class="sector-name">Ruangan Provost</div>
+                    <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+                    <div class="sector-links mono"><a href="#">ABK</a><a href="#">Absen</a><a href="#">Disiplin</a></div>
+                </div>
+                <div class="sector">
+                    <div class="sector-top"><span class="sector-code mono">SEC-05 // YANMA</span><span class="sector-status mono">AMAN</span></div>
+                    <div class="sector-name">Ruang Yanma Bantek</div>
+                    <div class="bar-track"><div class="bar-fill" style="width:95%"></div></div>
+                    <div class="sector-links mono"><a href="#">Ranmor</a><a href="#">Mess</a><a href="#">Pam Mako</a></div>
+                </div>
+                <div class="sector">
+                    <div class="sector-top"><span class="sector-code mono">SEC-06..09</span><span class="sector-status mono">4 RUANG</span></div>
+                    <div class="sector-name">TIK, KEU, TAUD, SDM</div>
+                    <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+                    <div class="sector-links mono"><a href="#">TIK</a><a href="#">KEU</a><a href="#">TAUD</a><a href="#">SDM</a></div>
+                </div>
+            </div>
+        </main>
+
+        <aside class="right-drawer">
+            <div>
+                <div class="drawer-title mono">PERINGATAN AKTIF</div>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+                    <div class="alert-row"><strong>[SIMSA EXPIRED]</strong> SIMSA/019/XI/2025 melewati masa berlaku.</div>
+                    <div class="alert-row amber"><strong>[LOW STOCK]</strong> LOG-KBL-001 tersisa 2 unit di Gudang Utama.</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="drawer-title mono">LIVE AUDIT STREAM</div>
+                <div class="stream-item"><div class="mono" style="color:#10b981;">15:26:12 // LOG</div>Kios Keluar: Face Match (94.2%) &bull; CARD-BTK-001</div>
+                <div class="stream-item"><div class="mono" style="color:#10b981;">15:18:40 // LOG</div>BA-ST 001/BA-ST/XII/2026 diterbitkan + QR</div>
+                <div class="stream-item"><div class="mono" style="color:#10b981;">14:40:05 // OPS</div>Kirim dokumentasi PDF ke Pimpinan Satuan</div>
+                <div class="stream-item"><div class="mono" style="color:#10b981;">14:11:22 // PROV</div>Upload arsip ABK privat 11/2026</div>
+            </div>
+        </aside>
+    </div>
+</body>
+</html>

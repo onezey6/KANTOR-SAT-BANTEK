@@ -1,0 +1,100 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../config/*.php';
+@source '../../app/**/*.php';
+
+@theme {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+    /* Satya Acitya Lokatara Palette (Panther Black + Emblem Green + Emblem Gold-Yellow) */
+    --color-slate-950: #060a08;
+    --color-slate-900: #0c1510;
+    --color-slate-800: #1b2e23;
+    --color-slate-700: #294534;
+    --color-cyan-400: #facc15;
+    --color-cyan-300: #fde047;
+    --color-emerald-400: #22c55e;
+    --color-emerald-300: #4ade80;
+}
+
+@layer base {
+    body {
+        background-color: #060a08;
+        color: #f4f8f5;
+        @apply antialiased selection:bg-yellow-400/25 selection:text-yellow-200;
+    }
+
+    input, select, textarea {
+        color-scheme: dark;
+    }
+}
+
+/* Armor Mesh + Emerald/Gold Ambient Glow Background (BG 3) */
+.sal-bg-armor {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-color: #060a08;
+    background-image:
+        radial-gradient(circle at 20% 12%, rgba(22, 163, 74, 0.24), transparent 46%),
+        radial-gradient(circle at 82% 85%, rgba(250, 204, 21, 0.18), transparent 46%),
+        repeating-linear-gradient(60deg, rgba(250, 204, 21, 0.04) 0, rgba(250, 204, 21, 0.04) 1px, transparent 1px, transparent 22px),
+        repeating-linear-gradient(-60deg, rgba(22, 163, 74, 0.055) 0, rgba(22, 163, 74, 0.055) 1px, transparent 1px, transparent 22px);
+}
+
+.sal-watermark {
+    position: fixed;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 520px;
+    max-width: 78vw;
+    opacity: 0.11;
+    z-index: -1;
+    pointer-events: none;
+    filter: drop-shadow(0 0 36px rgba(22, 163, 74, 0.28));
+}
+
+.sal-card {
+    background: rgba(11, 20, 15, 0.84);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(250, 204, 21, 0.22);
+    position: relative;
+    overflow: hidden;
+}
+
+.sal-card-split::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #16a34a 50%, #facc15 50%);
+}
+
+.sal-split-bar {
+    background: linear-gradient(90deg, #16a34a 50%, #facc15 50%);
+}
+
+.sal-btn-gradient {
+    background: linear-gradient(90deg, #16a34a 0%, #facc15 100%);
+    color: #052e16;
+}
+
+.sal-btn-gradient:hover {
+    background: linear-gradient(90deg, #22c55e 0%, #fde047 100%);
+}
+
+.sal-dock {
+    background: rgba(7, 13, 10, 0.92);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}

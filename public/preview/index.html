@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Galeri 3 Opsi Desain Berbeda — Sistem Komando Kantor</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #020617;
+            color: #f1f5f9;
+            min-height: 100vh;
+            padding: 36px 20px;
+        }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        .wrap { max-width: 1180px; margin: 0 auto; }
+        .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 30px; }
+        h1 { font-size: 26px; font-weight: 800; }
+        .sub { color: #94a3b8; font-size: 14px; margin-top: 6px; max-width: 680px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+        .option-card {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex; flex-direction: column; justify-content: space-between;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .option-card:hover { transform: translateY(-3px); border-color: #22d3ee; }
+
+        /* Mini Wireframe Visual Thumbnails */
+        .thumb { height: 185px; padding: 14px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #1e293b; }
+        .thumb-1 { background: radial-gradient(circle at top left, rgba(20,184,166,0.28), #080c14 70%); }
+        .thumb-2 { background: #f4f2ec; color: #0f1c2e; }
+        .thumb-3 { background: #060a09; }
+
+        .body { padding: 18px 20px 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+        .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 4px; margin-bottom: 8px; }
+        .t1 { background: rgba(20,184,166,0.16); color: #2dd4bf; }
+        .t2 { background: rgba(166,124,46,0.2); color: #fbbf24; }
+        .t3 { background: rgba(16,185,129,0.16); color: #34d399; }
+        .title { font-size: 18px; font-weight: 700; color: #f8fafc; }
+        .desc { font-size: 13px; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
+        .points { list-style: none; margin-top: 12px; font-size: 12px; color: #cbd5e1; display: flex; flex-direction: column; gap: 5px; }
+        .cta {
+            display: block; text-align: center; padding: 11px 16px; border-radius: 9px;
+            background: #22d3ee; color: #020617; font-weight: 700; font-size: 13px; text-decoration: none;
+        }
+        .cta:hover { background: #67e8f9; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="head">
+            <div>
+                <div class="mono" style="font-size:12px; color:#22d3ee;">PERBANDINGAN ARSITEKTUR UI</div>
+                <h1>3 Opsi Desain Berbeda — Sistem Komando Kantor</h1>
+                <p class="sub">Setiap opsi memiliki struktur tata letak, navigasi, dan nuansa visual yang benar-benar berbeda. Klik salah satu untuk melihat pratinjau layar penuh.</p>
+            </div>
+            <a href="/login" style="color:#22d3ee; font-size:13px; text-decoration:none; border:1px solid #1e293b; padding:8px 14px; border-radius:8px;">Kembali ke Login</a>
+        </div>
+
+        <div class="grid">
+            <!-- OPSI 1 -->
+            <article class="option-card">
+                <div class="thumb thumb-1">
+                    <div style="height:18px; border-radius:99px; background:rgba(255,255,255,0.12); border:1px solid rgba(45,212,191,0.35);"></div>
+                    <div style="flex:1; display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <div style="height:56px; border-radius:10px; background:rgba(20,184,166,0.22); border:1px solid rgba(45,212,191,0.4);"></div>
+                            <div style="flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:5px;">
+                                <div style="border-radius:6px; background:rgba(255,255,255,0.08);"></div>
+                                <div style="border-radius:6px; background:rgba(255,255,255,0.08);"></div>
+                                <div style="border-radius:6px; background:rgba(255,255,255,0.08);"></div>
+                            </div>
+                        </div>
+                        <div style="border-radius:10px; background:rgba(255,255,255,0.07); border:1px solid rgba(244,63,94,0.35);"></div>
+                    </div>
+                </div>
+                <div class="body">
+                    <div>
+                        <span class="tag t1 mono">OPSI 1 // BENTO DECK</span>
+                        <div class="title">Bento Command Deck</div>
+                        <p class="desc">Tanpa sidebar kiri! Menggunakan dock navigasi mengambang di atas + grid Bento asimetris modern dengan panel peringatan di kanan.</p>
+                        <ul class="points">
+                            <li>&bull; Ruang kerja horizontal jauh lebih lega</li>
+                            <li>&bull; Palet Carbon Gelap + Teal Elektrik</li>
+                            <li>&bull; Cocok untuk layar lebar &amp; presentasi modern</li>
+                        </ul>
+                    </div>
+                    <a href="opsi-1.html" class="cta">Buka Preview Opsi 1</a>
+                </div>
+            </article>
+
+            <!-- OPSI 2 -->
+            <article class="option-card">
+                <div class="thumb thumb-2" style="flex-direction:row; padding:0;">
+                    <div style="width:28px; background:#0f1c2e; border-right:3px solid #a67c2e;"></div>
+                    <div style="flex:1; padding:12px; display:flex; flex-direction:column; gap:8px;">
+                        <div style="height:20px; border-top:2px solid #0f1c2e; border-bottom:1px solid #cbd5e1;"></div>
+                        <div style="flex:1; display:grid; grid-template-columns:7fr 5fr; gap:8px;">
+                            <div style="background:#fff; border:1px solid #dcd7cc; padding:6px; display:flex; flex-direction:column; gap:5px;">
+                                <div style="height:10px; background:#ece8df;"></div>
+                                <div style="height:10px; background:#ece8df;"></div>
+                                <div style="height:10px; background:#ece8df;"></div>
+                                <div style="height:10px; background:#ece8df;"></div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:6px;">
+                                <div style="height:36px; background:#fff; border-left:3px solid #a67c2e; border:1px solid #dcd7cc;"></div>
+                                <div style="flex:1; background:#fff; border:1px solid #dcd7cc;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="body">
+                    <div>
+                        <span class="tag t2 mono">OPSI 2 // TERANG KEDINASAN</span>
+                        <div class="title">Editorial Dossier Kedinasan</div>
+                        <p class="desc">Tampilan terang formal berwibawa dengan rail ikon navy ramping di kiri, tipografi serif kop instansi, dan direktori baris rapi (bukan kartu).</p>
+                        <ul class="points">
+                            <li>&bull; Sangat nyaman dibaca siang hari &amp; cetak laporan</li>
+                            <li>&bull; Palet Alabaster + Navy + Kuningan Emas</li>
+                            <li>&bull; Kesan resmi, tenang, dan berwibawa</li>
+                        </ul>
+                    </div>
+                    <a href="opsi-2.html" class="cta">Buka Preview Opsi 2</a>
+                </div>
+            </article>
+
+            <!-- OPSI 3 -->
+            <article class="option-card">
+                <div class="thumb thumb-3" style="flex-direction:row; padding:0;">
+                    <div style="width:42px; background:#09100e; border-right:1px solid #182924;"></div>
+                    <div style="flex:1; padding:10px; display:flex; flex-direction:column; gap:6px;">
+                        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; height:24px;">
+                            <div style="background:#0c1412; border-top:2px solid #10b981;"></div>
+                            <div style="background:#0c1412; border-top:2px solid #10b981;"></div>
+                            <div style="background:#0c1412; border-top:2px solid #10b981;"></div>
+                            <div style="background:#0c1412; border-top:2px solid #eab308;"></div>
+                        </div>
+                        <div style="flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:5px;">
+                            <div style="background:#0c1412; border:1px solid #1b2e28;"></div>
+                            <div style="background:#0c1412; border:1px solid #1b2e28;"></div>
+                            <div style="background:#0c1412; border:1px solid #1b2e28;"></div>
+                            <div style="background:#0c1412; border:1px solid #1b2e28;"></div>
+                            <div style="background:#0c1412; border:1px solid #1b2e28;"></div>
+                            <div style="background:#0c1412; border:1px solid #1b2e28;"></div>
+                        </div>
+                    </div>
+                    <div style="width:52px; background:#09100e; border-left:1px solid #182924; padding:8px 5px; display:flex; flex-direction:column; gap:5px;">
+                        <div style="height:18px; background:rgba(239,68,68,0.2); border-left:2px solid #ef4444;"></div>
+                        <div style="height:18px; background:rgba(234,179,8,0.2); border-left:2px solid #eab308;"></div>
+                    </div>
+                </div>
+                <div class="body">
+                    <div>
+                        <span class="tag t3 mono">OPSI 3 // KONSOL 3-PANEL</span>
+                        <div class="title">Konsol Taktis 3-Panel (NOC)</div>
+                        <p class="desc">Arsitektur ruang posko militer 3 kolom: daftar ruangan + indikator LED di kiri, matriks sektor + pintasan di tengah, dan live stream audit di kanan.</p>
+                        <ul class="points">
+                            <li>&bull; Semua info kritis &amp; alert terlihat tanpa scroll</li>
+                            <li>&bull; Palet Dark Olive-Black + Radar Phosphor Emerald</li>
+                            <li>&bull; Cocok untuk monitor posko &amp; piket 24 jam</li>
+                        </ul>
+                    </div>
+                    <a href="opsi-3.html" class="cta">Buka Preview Opsi 3</a>
+                </div>
+            </article>
+
+            <!-- OPSI 4 -->
+            <article class="option-card">
+                <div class="thumb" style="background:linear-gradient(135deg,#1a0b0e,#141821); padding:0; gap:0;">
+                    <div style="height:26px; background:#7f1d1d; border-bottom:3px solid #d4a72c;"></div>
+                    <div style="flex:1; padding:10px; display:grid; grid-template-columns:5fr 7fr; gap:8px;">
+                        <div style="background:#0d1017; border-top:2px solid #dc2626; border-radius:4px;"></div>
+                        <div style="background:#0d1017; border-top:2px solid #d4a72c; border-radius:4px;"></div>
+                    </div>
+                </div>
+                <div class="body">
+                    <div>
+                        <span class="tag mono" style="background:rgba(220,38,38,0.2); color:#fca5a5;">OPSI 4 // BARU</span>
+                        <div class="title">Tactical Crimson &amp; Gold</div>
+                        <p class="desc">Nuansa komando satuan tegas: banner header gelap-merah dengan garis emas kepangkatan, tab horizontal, dan panel kesiapan.</p>
+                        <ul class="points">
+                            <li>&bull; Karakter komando/kepolisian yang kuat</li>
+                            <li>&bull; Palet Charcoal + Crimson + Emas</li>
+                            <li>&bull; Navigasi tab horizontal bersih</li>
+                        </ul>
+                    </div>
+                    <a href="opsi-4.html" class="cta">Buka Preview Opsi 4</a>
+                </div>
+            </article>
+
+            <!-- OPSI 5 -->
+            <article class="option-card">
+                <div class="thumb" style="background:#ffffff; padding:0; flex-direction:row;">
+                    <div style="width:44px; background:#f8fafc; border-right:1px solid #e2e8f0;"></div>
+                    <div style="flex:1; padding:12px; display:flex; flex-direction:column; gap:8px;">
+                        <div style="height:14px; background:#f1f5f9; border-radius:6px;"></div>
+                        <div style="flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                            <div style="border:1px solid #e2e8f0; border-radius:8px; background:#eff6ff;"></div>
+                            <div style="border:1px solid #e2e8f0; border-radius:8px; background:#ecfdf5;"></div>
+                            <div style="border:1px solid #e2e8f0; border-radius:8px; background:#fffbeb;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="body">
+                    <div>
+                        <span class="tag mono" style="background:rgba(37,99,235,0.2); color:#93c5fd;">OPSI 5 // BARU</span>
+                        <div class="title">Nordic Frost Minimalist (Putih)</div>
+                        <p class="desc">Desain putih bersih modern dengan sidebar terang, pencarian global di atas, dan warna lencana berbeda untuk tiap ruangan.</p>
+                        <ul class="points">
+                            <li>&bull; Paling ringan &amp; bersih untuk kerja harian</li>
+                            <li>&bull; Palet Putih + Biru Cobalt + Pastel Status</li>
+                            <li>&bull; Mudah membedakan 9 ruangan secara visual</li>
+                        </ul>
+                    </div>
+                    <a href="opsi-5.html" class="cta">Buka Preview Opsi 5</a>
+                </div>
+            </article>
+
+            <!-- OPSI 6 -->
+            <article class="option-card">
+                <div class="thumb" style="background:radial-gradient(circle at top,#312e81,#090714 70%); position:relative;">
+                    <div style="height:18px; width:55%; margin:0 auto; border-radius:99px; background:rgba(129,140,248,0.28);"></div>
+                    <div style="flex:1; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:18px;">
+                        <div style="border-radius:10px; background:rgba(255,255,255,0.07); border:1px solid rgba(139,92,246,0.3);"></div>
+                        <div style="border-radius:10px; background:rgba(255,255,255,0.07); border:1px solid rgba(139,92,246,0.3);"></div>
+                        <div style="border-radius:10px; background:rgba(255,255,255,0.07); border:1px solid rgba(139,92,246,0.3);"></div>
+                    </div>
+                    <div style="position:absolute; bottom:10px; left:20%; right:20%; height:14px; border-radius:99px; background:linear-gradient(90deg,#6366f1,#06b6d4);"></div>
+                </div>
+                <div class="body">
+                    <div>
+                        <span class="tag mono" style="background:rgba(139,92,246,0.25); color:#c4b5fd;">OPSI 6 // BARU</span>
+                        <div class="title">Midnight Indigo + Bottom Dock</div>
+                        <p class="desc">Tanpa sidebar dan tanpa navbar berat — menggunakan Dock Melayang di bawah layar (gaya macOS) dengan kartu kaca indigo.</p>
+                        <ul class="points">
+                            <li>&bull; Paling unik, modern, dan futuristik</li>
+                            <li>&bull; Palet Midnight Indigo + Gradasi Cyan</li>
+                            <li>&bull; Navigasi 1-klik dari dock bawah layar</li>
+                        </ul>
+                    </div>
+                    <a href="opsi-6.html" class="cta">Buka Preview Opsi 6</a>
+                </div>
+            </article>
+        </div>
+    </div>
+</body>
+</html>

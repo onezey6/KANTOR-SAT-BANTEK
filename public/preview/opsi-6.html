@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opsi 6: Satya Acitya Lokatara (Hijau &amp; Kuning Emas + Background Taktis)</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* Palettes */
+        body[data-palette="panther-dark"] {
+            --surface: rgba(9, 16, 12, 0.78);
+            --border: rgba(250, 204, 21, 0.28);
+            --border-hover: #facc15;
+            --text: #f8faf8;
+            --muted: #b6cabd;
+            --green: #16a34a;
+            --yellow: #facc15;
+            --chip-bg: rgba(22, 163, 74, 0.25);
+            --chip-text: #fde047;
+            --dock-bg: rgba(6, 12, 9, 0.90);
+            --dock-text: #d1e7d9;
+            --btn-text: #052e16;
+            --split-rule: linear-gradient(90deg, #16a34a 50%, #facc15 50%);
+            --overlay: rgba(4, 9, 6, 0.62);
+        }
+
+        body[data-palette="forest-gold"] {
+            --surface: rgba(10, 32, 19, 0.80);
+            --border: rgba(74, 222, 128, 0.28);
+            --border-hover: #facc15;
+            --text: #f0fdf4;
+            --muted: #a7d9bb;
+            --green: #22c55e;
+            --yellow: #facc15;
+            --chip-bg: rgba(250, 204, 21, 0.18);
+            --chip-text: #fde047;
+            --dock-bg: rgba(6, 22, 13, 0.92);
+            --dock-text: #bbf7d0;
+            --btn-text: #052e16;
+            --split-rule: linear-gradient(90deg, #22c55e 50%, #facc15 50%);
+            --overlay: rgba(5, 22, 12, 0.56);
+        }
+
+        body[data-palette="daylight-sal"] {
+            --surface: rgba(255, 255, 255, 0.90);
+            --border: rgba(21, 128, 61, 0.25);
+            --border-hover: #15803d;
+            --text: #0c1710;
+            --muted: #3f5246;
+            --green: #15803d;
+            --yellow: #eab308;
+            --chip-bg: rgba(21, 128, 61, 0.12);
+            --chip-text: #15803d;
+            --dock-bg: rgba(11, 17, 13, 0.94);
+            --dock-text: #dcfce7;
+            --btn-text: #052e16;
+            --split-rule: linear-gradient(90deg, #15803d 50%, #eab308 50%);
+            --overlay: rgba(244, 247, 243, 0.82);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 110px;
+            line-height: 1.45;
+            background-color: #050a07;
+            position: relative;
+            overflow-x: hidden;
+        }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        /* =========================================================
+           3 BACKGROUND LAYERS (Switchable Live)
+           ========================================================= */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+
+        /* BG 1: Custom Generated Tactical Command Wallpaper */
+        body[data-bg="wallpaper"] .bg-layer {
+            background:
+                linear-gradient(180deg, var(--overlay) 0%, var(--overlay) 100%),
+                url('/assets/images/bg-komando-sal.jpg') center center / cover no-repeat fixed;
+        }
+
+        /* BG 2: Tactical Radar & Coordinate Grid */
+        body[data-bg="radar"] .bg-layer {
+            background-color: #050b08;
+            background-image:
+                radial-gradient(circle at 50% 35%, rgba(22, 163, 74, 0.24), transparent 52%),
+                radial-gradient(circle at 80% 15%, rgba(250, 204, 21, 0.16), transparent 40%),
+                linear-gradient(rgba(22, 163, 74, 0.09) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(22, 163, 74, 0.09) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+        }
+        body[data-bg="radar"][data-palette="daylight-sal"] .bg-layer {
+            background-color: #f3f6f2;
+            background-image:
+                radial-gradient(circle at 50% 25%, rgba(22, 163, 74, 0.12), transparent 52%),
+                linear-gradient(rgba(21, 128, 61, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(21, 128, 61, 0.08) 1px, transparent 1px);
+            background-size: 100% 100%, 44px 44px, 44px 44px;
+        }
+
+        /* BG 3: Carbon Armor Mesh + Emblem Watermark */
+        body[data-bg="watermark"] .bg-layer {
+            background-color: #060a08;
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(22, 163, 74, 0.22), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(250, 204, 21, 0.18), transparent 45%),
+                repeating-linear-gradient(60deg, rgba(250, 204, 21, 0.04) 0, rgba(250, 204, 21, 0.04) 1px, transparent 1px, transparent 22px),
+                repeating-linear-gradient(-60deg, rgba(22, 163, 74, 0.05) 0, rgba(22, 163, 74, 0.05) 1px, transparent 1px, transparent 22px);
+        }
+        body[data-bg="watermark"][data-palette="daylight-sal"] .bg-layer {
+            background-color: #f4f6f2;
+        }
+
+        .watermark-emblem {
+            position: fixed;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 520px;
+            max-width: 80vw;
+            opacity: 0;
+            z-index: -1;
+            pointer-events: none;
+            filter: drop-shadow(0 0 36px rgba(22, 163, 74, 0.25));
+            transition: opacity 0.35s ease;
+        }
+        body[data-bg="watermark"] .watermark-emblem {
+            opacity: 0.16;
+        }
+
+        /* Top Switcher Bar */
+        .switcher {
+            background: rgba(5, 8, 6, 0.94);
+            backdrop-filter: blur(12px);
+            border-bottom: 2px solid #16a34a;
+            padding: 10px 20px;
+            color: #f8fafc;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+            font-size: 12px;
+            position: sticky; top: 0; z-index: 95;
+        }
+        .bar-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .pill-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+            background: #101914; color: #d1e7d9; border: 1px solid #263d30; cursor: pointer;
+        }
+        .pill-btn.active {
+            background: linear-gradient(90deg, #16a34a, #facc15);
+            color: #052e16;
+            border-color: transparent;
+        }
+        .nav-back {
+            color: #fde047; text-decoration: none; padding: 6px 12px; border-radius: 8px;
+            border: 1px solid #263d30; font-weight: 600;
+        }
+
+        .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 22px; }
+
+        /* Hero with Real Unit Logo */
+        .hero-center { text-align: center; margin-bottom: 28px; }
+        .logo-ring {
+            width: 108px; height: 108px; margin: 0 auto 12px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .logo-ring img {
+            width: 100%; height: 100%; object-fit: contain;
+            filter: drop-shadow(0 8px 22px rgba(22, 163, 74, 0.45)) drop-shadow(0 0 14px rgba(250, 204, 21, 0.25));
+        }
+        .pill-top {
+            display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 11px; font-weight: 800;
+            background: var(--chip-bg); border: 1px solid var(--border); color: var(--chip-text); letter-spacing: 0.5px;
+        }
+        .hero-center h1 { font-size: 30px; font-weight: 800; margin-top: 10px; letter-spacing: -0.4px; }
+        .hero-center p { font-size: 13.5px; color: var(--muted); margin-top: 5px; }
+        .accent-bar { width: 120px; height: 4px; border-radius: 99px; margin: 14px auto 0; background: var(--split-rule); }
+
+        .metrics { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+        .metric-chip {
+            padding: 8px 16px; border-radius: 999px; background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border); font-size: 12.5px; font-weight: 700;
+        }
+
+        /* 3x3 Showcase Grid */
+        .showcase { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        @media (max-width: 820px) { .showcase { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 520px) { .showcase { grid-template-columns: 1fr; } }
+
+        .tile {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        .tile::before {
+            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: var(--split-rule); opacity: 0.85;
+        }
+        .tile:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+        }
+        .tile-head { display: flex; justify-content: space-between; align-items: center; }
+        .tile-code {
+            display: inline-block; font-size: 11px; font-weight: 800; color: var(--chip-text);
+            background: var(--chip-bg); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border);
+        }
+        .dot-ok { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+        .tile h3 { font-size: 16px; font-weight: 700; margin-top: 10px; }
+        .tile p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+        .tile-cta {
+            display: block; text-align: center; padding: 9px; border-radius: 12px;
+            background: var(--chip-bg); border: 1px solid var(--border);
+            color: var(--text); font-size: 12px; font-weight: 700; text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .tile:hover .tile-cta {
+            background: linear-gradient(90deg, var(--green), var(--yellow));
+            color: var(--btn-text);
+            border-color: transparent;
+        }
+
+        /* Floating Bottom Dock */
+        .bottom-dock {
+            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+            background: var(--dock-bg); backdrop-filter: blur(18px);
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+            border-radius: 999px; padding: 8px 14px;
+            display: flex; align-items: center; gap: 6px; z-index: 90;
+            max-width: 95vw; overflow-x: auto;
+        }
+        .dock-item {
+            padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+            color: var(--dock-text); text-decoration: none; white-space: nowrap;
+        }
+        .dock-item.active { background: linear-gradient(90deg, #16a34a, #facc15); color: #052e16; }
+        .dock-item:hover:not(.active) { background: rgba(250, 204, 21, 0.14); color: #fde047; }
+    </style>
+</head>
+<body data-palette="panther-dark" data-bg="wallpaper">
+    <div class="bg-layer"></div>
+    <img src="/assets/images/logo-satuan.png" alt="" class="watermark-emblem" aria-hidden="true">
+
+    <div class="switcher">
+        <div class="bar-group">
+            <span style="font-weight:700; color:#fde047;">BACKGROUND:</span>
+            <button type="button" class="pill-btn active" data-bg-opt="wallpaper">BG 1: Wallpaper Taktis Hijau-Emas</button>
+            <button type="button" class="pill-btn" data-bg-opt="radar">BG 2: Radar &amp; Grid Koordinat</button>
+            <button type="button" class="pill-btn" data-bg-opt="watermark">BG 3: Armor Mesh + Watermark Logo</button>
+        </div>
+
+        <div class="bar-group">
+            <span style="font-weight:700; color:#4ade80;">WARNA:</span>
+            <button type="button" class="pill-btn active" data-p="panther-dark">Gelap Macan</button>
+            <button type="button" class="pill-btn" data-p="forest-gold">Hijau Komando</button>
+            <button type="button" class="pill-btn" data-p="daylight-sal">Terang</button>
+            <a href="index.html" class="nav-back">Galeri</a>
+        </div>
+    </div>
+
+    <main class="wrap">
+        <section class="hero-center">
+            <div class="logo-ring">
+                <img src="/assets/images/logo-satuan.png" alt="Logo Satya Acitya Lokatara">
+            </div>
+            <span class="pill-top mono">SATYA ACITYA LOKATARA // 9 RUANGAN TERISOLASI</span>
+            <h1>Sistem Komando Kantor</h1>
+            <p>Uji kombinasi Background (BG 1 / BG 2 / BG 3) dengan palet warna Hijau &amp; Kuning Emas di bar atas.</p>
+            <div class="accent-bar"></div>
+            <div class="metrics mono">
+                <span class="metric-chip">9/9 Ruangan Aktif</span>
+                <span class="metric-chip">42 Barang Logistik</span>
+                <span class="metric-chip">48 Arsip Privat</span>
+                <span class="metric-chip" style="color:#f87171;">2 Peringatan Aktif</span>
+            </div>
+        </section>
+
+        <section class="showcase">
+            <article class="tile"><div><div class="tile-head"><span class="tile-code mono">LOG</span><span class="dot-ok"></span></div><h3>Ruangan Logistik</h3><p>Kendali Senpi, Inventaris Alsus, Peminjaman BA PDF+QR &amp; Kios Wajah Offline.</p></div><a href="#" class="tile-cta">Masuk Logistik</a></article>
+            <article class="tile"><div><div class="tile-head"><span class="tile-code mono">OPS</span><span class="dot-ok"></span></div><h3>Ruang Ops</h3><p>Laporan Harian/Bulanan, Pusat Upload File, Sprin &amp; Paket Dokumentasi Pimpinan.</p></div><a href="#" class="tile-cta">Masuk Ops</a></article>
+            <article class="tile"><div><div class="tile-head"><span class="tile-code mono">REN</span><span class="dot-ok"></span></div><h3>Ruang Perencanaan</h3><p>Dokumen Renja/DIPA/LKIP, Realisasi e-Monev, SAKTI &amp; Laporan Pasgegana.</p></div><a href="#" class="tile-cta">Masuk Perencanaan</a></article>
+            <article class="tile"><div><div class="tile-head"><span class="tile-code mono">PROV</span><span class="dot-ok"></span></div><h3>Ruangan Provost</h3><p>Upload Arsip ABK Bulanan, Rekap Absen &amp; Catatan Pembinaan Disiplin.</p></div><a href="#" class="tile-cta">Masuk Provost</a></article>
+            <article class="tile"><div><div class="tile-head"><span class="tile-code mono">YANMA</span><span class="dot-ok"></span></div><h3>Ruang Yanma Bantek</h3><p>Angkutan Dinas, Gedung/Mess, Protokoler/Korsik &amp; Penjagaan Markas.</p></div><a href="#" class="tile-cta">Masuk Yanma</a></article>
+            <article class="tile"><div><div class="tile-head"><span class="tile-code mono">TIK / KEU / TAUD / SDM</span><span class="dot-ok"></span></div><h3>4 Bidang Pendukung</h3><p>Akses cepat Arsip Digital &amp; Kegiatan untuk TIK, Keuangan, TAUD, dan SDM.</p></div><a href="#" class="tile-cta">Lihat 4 Ruangan</a></article>
+        </section>
+    </main>
+
+    <nav class="bottom-dock">
+        <a href="#" class="dock-item active">Portal 9R</a>
+        <a href="#" class="dock-item">Logistik</a>
+        <a href="#" class="dock-item">Kios Piket</a>
+        <a href="#" class="dock-item">Ops</a>
+        <a href="#" class="dock-item">Perencanaan</a>
+        <a href="#" class="dock-item">Provost</a>
+        <a href="#" class="dock-item">Yanma</a>
+    </nav>
+
+    <script>
+        document.querySelectorAll('[data-bg-opt]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.body.setAttribute('data-bg', btn.dataset.bgOpt);
+                document.querySelectorAll('[data-bg-opt]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        document.querySelectorAll('[data-p]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.body.setAttribute('data-palette', btn.dataset.p);
+                document.querySelectorAll('[data-p]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>

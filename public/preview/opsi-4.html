@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opsi 4: Tactical Crimson &amp; Gold — Sistem Komando Kantor</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #0b0d12;
+            color: #f1f5f9;
+            min-height: 100vh;
+            line-height: 1.45;
+        }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        .switcher {
+            background: #050608; border-bottom: 1px solid #232836; padding: 8px 20px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+        }
+        .switcher a { color: #9ca3af; text-decoration: none; padding: 5px 11px; border-radius: 5px; border: 1px solid #262c3a; font-weight: 600; }
+        .switcher a.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+        /* Command Header Banner */
+        .cmd-banner {
+            background: linear-gradient(90deg, #1a0b0e 0%, #141821 55%, #0f131c 100%);
+            border-bottom: 3px solid #d4a72c;
+            padding: 20px 28px;
+        }
+        .cmd-inner { max-width: 1260px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+        .insignia { display: flex; align-items: center; gap: 14px; }
+        .shield {
+            width: 48px; height: 48px; border-radius: 10px;
+            background: linear-gradient(145deg, #b91c1c, #7f1d1d);
+            border: 2px solid #d4a72c;
+            display: grid; place-items: center; font-weight: 900; color: #fef08a; font-size: 16px;
+        }
+        .cmd-title { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
+        .cmd-sub { font-size: 12px; color: #d4a72c; font-weight: 600; margin-top: 2px; }
+
+        .tab-bar {
+            background: #121620; border-bottom: 1px solid #232836; padding: 0 28px;
+        }
+        .tab-inner { max-width: 1260px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 4px; }
+        .tab {
+            padding: 12px 18px; font-size: 13px; font-weight: 600; color: #9ca3af;
+            text-decoration: none; border-bottom: 3px solid transparent;
+        }
+        .tab.active { color: #fff; border-bottom-color: #dc2626; background: rgba(220, 38, 38, 0.08); }
+
+        .wrap { max-width: 1260px; margin: 0 auto; padding: 24px 28px; display: grid; grid-template-columns: 5fr 7fr; gap: 22px; }
+        @media (max-width: 960px) { .wrap { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: #141821; border: 1px solid #242a38; border-radius: 10px; padding: 20px;
+        }
+        .panel-gold { border-top: 3px solid #d4a72c; }
+        .panel-red { border-top: 3px solid #dc2626; }
+        .panel-h { font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+
+        .stat-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+        .stat-card { background: #0d1017; border: 1px solid #232836; border-radius: 8px; padding: 14px; }
+        .stat-card .k { font-size: 11px; color: #9ca3af; }
+        .stat-card .v { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+        .alert-strip {
+            background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.4);
+            border-radius: 8px; padding: 12px 14px; font-size: 12.5px; color: #fecaca; margin-bottom: 14px;
+        }
+
+        .rooms-3x3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        @media (max-width: 680px) { .rooms-3x3 { grid-template-columns: repeat(2, 1fr); } }
+        .r-box {
+            background: #0e1118; border: 1px solid #242a38; border-radius: 8px; padding: 14px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+            transition: border-color 0.15s ease;
+        }
+        .r-box:hover { border-color: #d4a72c; }
+        .r-code {
+            display: inline-block; font-size: 11px; font-weight: 800; color: #fef08a;
+            background: rgba(212, 167, 44, 0.14); border: 1px solid rgba(212, 167, 44, 0.35);
+            padding: 2px 7px; border-radius: 4px;
+        }
+        .r-name { font-size: 14px; font-weight: 700; margin-top: 6px; }
+        .r-meta { font-size: 11px; color: #9ca3af; }
+        .btn-red {
+            display: block; text-align: center; padding: 7px; border-radius: 6px;
+            background: #b91c1c; color: #fff; font-size: 11.5px; font-weight: 700; text-decoration: none;
+        }
+        .btn-red:hover { background: #dc2626; }
+    </style>
+</head>
+<body>
+    <div class="switcher">
+        <div style="font-weight:700;">OPSI 4 — TACTICAL CRIMSON &amp; GOLD <span class="mono" style="color:#d4a72c;">(Nuansa Komando Satuan — Gelap Merah-Emas)</span></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a href="index.html">Semua Opsi</a>
+            <a href="opsi-4.html" class="active">Opsi 4: Crimson Gold</a>
+            <a href="opsi-5.html">Opsi 5: Nordic Putih</a>
+            <a href="opsi-6.html">Opsi 6: Bottom Dock</a>
+        </div>
+    </div>
+
+    <header class="cmd-banner">
+        <div class="cmd-inner">
+            <div class="insignia">
+                <div class="shield mono">BTK</div>
+                <div>
+                    <div class="cmd-title">SISTEM KOMANDO SATUAN BANTEK</div>
+                    <div class="cmd-sub mono">KESIAPAN 9 RUANGAN &bull; ISOLASI RBAC &bull; KIOS BIOMETRIK WAJAH</div>
+                </div>
+            </div>
+            <div style="text-align:right; font-size:12px;">
+                <div style="font-weight:700;">Komandan Pusat (superadmin)</div>
+                <div class="mono" style="color:#d4a72c;">STATUS: SIAGA I</div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="tab-bar">
+        <div class="tab-inner">
+            <a href="#" class="tab active">Portal 9 Ruangan</a>
+            <a href="#" class="tab">Ruang Logistik &amp; Senpi</a>
+            <a href="#" class="tab">Kios Piket Kamera</a>
+            <a href="#" class="tab">Ruang Ops</a>
+            <a href="#" class="tab">Perencanaan</a>
+            <a href="#" class="tab">Audit Trail</a>
+        </div>
+    </nav>
+
+    <main class="wrap">
+        <div style="display:flex; flex-direction:column; gap:18px;">
+            <section class="panel panel-red">
+                <div class="panel-h"><span>Ringkasan Kesiapan Satuan</span><span class="mono" style="font-size:11px; color:#d4a72c;">LIVE</span></div>
+                <div class="stat-row">
+                    <div class="stat-card"><div class="k">Ruangan Aktif</div><div class="v mono" style="color:#22c55e;">9 / 9</div></div>
+                    <div class="stat-card"><div class="k">Barang &amp; Alsus</div><div class="v mono" style="color:#d4a72c;">42</div></div>
+                    <div class="stat-card"><div class="k">Senpi Gudang</div><div class="v mono">2 Unit</div></div>
+                    <div class="stat-card"><div class="k">Arsip Privat</div><div class="v mono">48</div></div>
+                </div>
+                <div class="alert-strip">
+                    <strong>Atensi Komando:</strong> 1 SIMSA kedaluwarsa (`SIMSA/019/XI/2025`) &amp; 1 item Logistik stok menipis (`LOG-KBL-001`).
+                </div>
+                <div style="font-size:12px; color:#9ca3af;">
+                    <div>&bull; <strong style="color:#f1f5f9;">15:26</strong> — Kios Keluar menerbitkan BA-ST 001/BA-ST/XII/2026</div>
+                    <div style="margin-top:6px;">&bull; <strong style="color:#f1f5f9;">14:40</strong> — Ruang Ops mengirim paket PDF kegiatan ke Pimpinan</div>
+                    <div style="margin-top:6px;">&bull; <strong style="color:#f1f5f9;">13:15</strong> — Provost mengunggah rekap ABK privat bulanan</div>
+                </div>
+            </section>
+        </div>
+
+        <section class="panel panel-gold">
+            <div class="panel-h"><span>Matriks 9 Ruangan Komando</span><span class="mono" style="font-size:11px; color:#9ca3af;">KLIK UNTUK MASUK</span></div>
+            <div class="rooms-3x3">
+                <div class="r-box"><div><span class="r-code mono">LOG</span><div class="r-name">Logistik</div><div class="r-meta">Senpi, Alsus, Kios</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">OPS</span><div class="r-name">Ruang Ops</div><div class="r-meta">Laporan, Sprin, Media</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">REN</span><div class="r-name">Perencanaan</div><div class="r-meta">DIPA, SAKTI, Anev</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">PROV</span><div class="r-name">Provost</div><div class="r-meta">ABK, Absen, Disiplin</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">YANMA</span><div class="r-name">Yanma Bantek</div><div class="r-meta">Ranmor, Mess, Pam</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">TIK</span><div class="r-name">Ruang TIK</div><div class="r-meta">Radio &amp; Server</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">KEU</span><div class="r-name">Keuangan</div><div class="r-meta">Perwabkeu &amp; Kas</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">TAUD</span><div class="r-name">Ruang TAUD</div><div class="r-meta">Surat &amp; Disposisi</div></div><a href="#" class="btn-red">Masuk</a></div>
+                <div class="r-box"><div><span class="r-code mono">SDM</span><div class="r-name">Ruang SDM</div><div class="r-meta">Personel &amp; UKP</div></div><a href="#" class="btn-red">Masuk</a></div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
