@@ -197,10 +197,16 @@
                                     id="partner-name"
                                     name="partner_name"
                                     type="text"
+                                    list="scan-personnel-list"
                                     value="{{ old('partner_name') }}"
-                                    placeholder="Otomatis dari pemegang senjata"
+                                    placeholder="Otomatis dari pemegang senjata / pilih personel"
                                     class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400"
                                 >
+                                <datalist id="scan-personnel-list">
+                                    @foreach ($personnelSuggestions as $person)
+                                        <option value="{{ trim(($person['rank'] ? $person['rank'].' ' : '').$person['name']) }}">{{ $person['nrp'] ? 'NRP '.$person['nrp'] : '' }}</option>
+                                    @endforeach
+                                </datalist>
                             </div>
                         </div>
 

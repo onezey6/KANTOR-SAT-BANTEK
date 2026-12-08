@@ -12,8 +12,6 @@ use App\Models\Logistik\LogCategory;
 use App\Models\Logistik\LogItem;
 use App\Models\Logistik\LogLocation;
 use App\Models\Logistik\LogSetting;
-use App\Models\RoomPersonnel;
-use App\Models\Sdm\SdmPersonnel;
 use App\Services\Logistik\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +60,7 @@ class ItemController extends Controller
             'locations' => LogLocation::query()->where('room_id', $room->id)->orderBy('name')->get(),
             'conditions' => ItemCondition::options(),
             'statuses' => ItemStatus::options(),
-            'personnelSuggestions' => $this->personnelSuggestions($room->id),
+            'personnelSuggestions' => $this->inventory->personnelSuggestions($room->id),
         ]);
     }
 
@@ -161,7 +159,7 @@ class ItemController extends Controller
             'locations' => LogLocation::query()->where('room_id', $room->id)->orderBy('name')->get(),
             'conditions' => ItemCondition::options(),
             'statuses' => ItemStatus::options(),
-            'personnelSuggestions' => $this->personnelSuggestions($room->id),
+            'personnelSuggestions' => $this->inventory->personnelSuggestions($room->id),
         ]);
     }
 
@@ -380,49 +378,6 @@ class ItemController extends Controller
             'search' => $search,
             'selectedWeaponType' => $weaponType,
         ]);
-    }
-
-    /**
-     * @return list<array{name: string, rank: string, nrp: string}>
-     */
-    private function personnelSuggestions(int $roomId): array
-    {
-        $map = [];
-
-        foreach (SdmPersonnel::query()->orderBy('name')->get(['name', 'rank', 'nrp']) as $sdm) {
-            $key = strtoupper(trim($sdm->name));
-            $map[$key] = [
-                'name' => trim($sdm->name),
-                'rank' => trim((string) $sdm->rank),
-                'nrp' => trim((string) ($sdm->nrp ?? '')),
-            ];
-        }
-
-        foreach (RoomPersonnel::query()->orderBy('nama')->get(['nama', 'pangkat', 'nrp']) as $rp) {
-            $key = strtoupper(trim($rp->nama));
-            if (! isset($map[$key])) {
-                $map[$key] = [
-                    'name' => trim($rp->nama),
-                    'rank' => trim((string) ($rp->pangkat ?? '')),
-                    'nrp' => trim((string) ($rp->nrp ?? '')),
-                ];
-            }
-        }
-
-        foreach (LogItem::query()->where('room_id', $roomId)->whereNotNull('holder_name')->select('holder_name', 'holder_rank', 'holder_nrp')->distinct()->get() as $holder) {
-            $key = strtoupper(trim((string) $holder->holder_name));
-            if ($key !== '' && ! isset($map[$key])) {
-                $map[$key] = [
-                    'name' => trim((string) $holder->holder_name),
-                    'rank' => trim((string) ($holder->holder_rank ?? '')),
-                    'nrp' => trim((string) ($holder->holder_nrp ?? '')),
-                ];
-            }
-        }
-
-        ksort($map);
-
-        return array_values($map);
     }
 
     public function photo(Request $request, LogItem $item): StreamedResponse

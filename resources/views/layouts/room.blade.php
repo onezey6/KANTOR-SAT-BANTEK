@@ -1,7 +1,15 @@
 @php
     /** @var \App\Models\Room $room */
     $room = $room ?? $currentRoom;
-    $specialMenus = config("room_menus.{$room->slug}", []);
+    $rawSpecialMenus = config("room_menus.{$room->slug}", []);
+    $authUser = auth()->user();
+    $specialMenus = collect($rawSpecialMenus)->filter(function (array $menu) use ($room, $authUser): bool {
+        if ($room->slug !== 'logistik' || empty($menu['roles']) || $authUser->isSuperAdmin()) {
+            return true;
+        }
+        $effectiveRole = $authUser->effectiveLogistikRole()?->value;
+        return $effectiveRole !== null && in_array($effectiveRole, $menu['roles'], true);
+    })->values()->all();
 @endphp
 <!DOCTYPE html>
 <html lang="id" class="dark">

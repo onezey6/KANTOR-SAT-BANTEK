@@ -10,6 +10,7 @@ use App\Models\LogFirearm;
 use App\Models\LogFirearmPermit;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Logistik\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +20,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class FirearmPermitController extends Controller
 {
     use ResolvesCurrentRoom;
+
+    public function __construct(private InventoryService $inventory) {}
 
     public function index(Request $request): View
     {
@@ -39,6 +42,7 @@ class FirearmPermitController extends Controller
             'room' => $room,
             'firearms' => $firearms,
             'permits' => $permits,
+            'personnelSuggestions' => $this->inventory->personnelSuggestions($room->id),
         ]);
     }
 
@@ -119,6 +123,14 @@ class FirearmPermitController extends Controller
         if ($permit->scan_path !== null && Storage::disk('local')->exists($permit->scan_path)) {
             Storage::disk('local')->delete($permit->scan_path);
         }
+
+        AuditLogger::log(
+            action: 'delete',
+            tableName: 'log_firearm_permits',
+            recordId: $permit->id,
+            description: sprintf('Menghapus arsip %s nomor %s a.n. %s', $permit->permit_type, $permit->permit_number, $permit->holder_name),
+            roomId: $room->id,
+        );
 
         $permit->delete();
 

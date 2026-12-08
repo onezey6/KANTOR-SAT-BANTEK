@@ -17,6 +17,14 @@
                 </span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                @if (auth()->user()->hasLogistikRole(\App\Enums\Logistik\LogistikRole::Admin, \App\Enums\Logistik\LogistikRole::PetugasGudang, \App\Enums\Logistik\LogistikRole::PetugasPiket))
+                    <a href="{{ route('rooms.logistik.opname.index') }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-emerald-400/40 hover:border-emerald-400 text-emerald-300 font-semibold">
+                        Stock Opname Cepat
+                    </a>
+                @endif
+                <a href="{{ route('rooms.logistik.apel.pdf') }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-yellow-400/40 hover:border-yellow-400 text-yellow-300 font-semibold">
+                    Cetak Apel PDF
+                </a>
                 <a href="{{ route('rooms.logistik.personnel-weapons.index') }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-cyan-400 text-cyan-300">
                     Rekap Pemegang ({{ $weaponDashboard['held_personnel_count'] }})
                 </a>
@@ -25,6 +33,30 @@
                 </a>
             </div>
         </section>
+
+        @if (! empty($logistikAlerts) && ($logistikAlerts['expired_permits']->isNotEmpty() || $logistikAlerts['expiring_permits']->isNotEmpty() || $logistikAlerts['cleaning_due_count'] > 0))
+            <section class="p-3.5 rounded-xl bg-amber-950/25 border border-amber-400/35 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="font-bold text-amber-300">PERINGATAN KEPATUHAN LOGISTIK:</span>
+                    @if ($logistikAlerts['expired_permits']->isNotEmpty())
+                        <a href="{{ route('rooms.logistik.permits.index') }}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-300 font-semibold hover:bg-rose-500/30">
+                            {{ $logistikAlerts['expired_permits']->count() }} SIMSA Kedaluwarsa
+                        </a>
+                    @endif
+                    @if ($logistikAlerts['expiring_permits']->isNotEmpty())
+                        <a href="{{ route('rooms.logistik.permits.index') }}" class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-semibold hover:bg-amber-400/30">
+                            {{ $logistikAlerts['expiring_permits']->count() }} SIMSA Hampir Habis (&le;30 Hari)
+                        </a>
+                    @endif
+                    @if ($logistikAlerts['cleaning_due_count'] > 0)
+                        <a href="{{ route('rooms.logistik.cleanings.index') }}" class="px-2.5 py-1 rounded-lg bg-cyan-400/15 border border-cyan-400/40 text-cyan-300 font-semibold hover:bg-cyan-400/25">
+                            {{ $logistikAlerts['cleaning_due_count'] }} Senpi Perlu Harwat (&gt;30 Hari)
+                        </a>
+                    @endif
+                </div>
+                <span class="text-[11px] text-slate-400">Klik badge untuk tindak lanjut</span>
+            </section>
+        @endif
 
         {{-- OPSI 10: LIVE GATE & SCAN FEED FIRST --}}
         @if (! empty($scannerMonitor))
@@ -77,6 +109,9 @@
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
                             <span class="text-xs font-mono font-bold text-emerald-300 tracking-wide">LIVE GATE SCANNER</span>
+                            <button type="button" id="piket-alarm-toggle" onclick="togglePiketAlarm()" class="px-2 py-0.5 rounded border border-slate-700 bg-slate-950 text-[10px] font-mono text-slate-300 hover:border-amber-400 cursor-pointer">
+                                🔔 Alarm: OFF
+                            </button>
                         </div>
                         <div class="text-right">
                             <div id="piket-wib-clock" class="text-xs font-mono font-bold text-emerald-300">{{ now('Asia/Jakarta')->format('H:i:s') }} WIB</div>
@@ -426,6 +461,49 @@
                         if (!document.hidden) refreshDashboardMonitor();
                     });
                     window.addEventListener('focus', refreshDashboardMonitor);
+
+                    let piketAlarmEnabled = localStorage.getItem('sal_piket_alarm') === '1';
+                    function updateAlarmBtn() {
+                        const btn = document.getElementById('piket-alarm-toggle');
+                        if (!btn) return;
+                        btn.textContent = piketAlarmEnabled ? '🔔 Alarm: ON' : '🔔 Alarm: OFF';
+                        btn.className = piketAlarmEnabled
+                            ? 'px-2 py-0.5 rounded border border-amber-400/60 bg-amber-400/20 text-[10px] font-mono text-amber-300 cursor-pointer'
+                            : 'px-2 py-0.5 rounded border border-slate-700 bg-slate-950 text-[10px] font-mono text-slate-300 hover:border-amber-400 cursor-pointer';
+                    }
+                    function playOverdueSiren() {
+                        try {
+                            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                            [0, 0.25].forEach((delay) => {
+                                const osc = ctx.createOscillator();
+                                const gain = ctx.createGain();
+                                osc.type = 'triangle';
+                                osc.frequency.value = 880;
+                                gain.gain.value = 0.08;
+                                osc.connect(gain);
+                                gain.connect(ctx.destination);
+                                osc.start(ctx.currentTime + delay);
+                                osc.stop(ctx.currentTime + delay + 0.14);
+                            });
+                            setTimeout(() => ctx.close(), 600);
+                        } catch (e) {}
+                    }
+                    window.togglePiketAlarm = function () {
+                        piketAlarmEnabled = !piketAlarmEnabled;
+                        localStorage.setItem('sal_piket_alarm', piketAlarmEnabled ? '1' : '0');
+                        updateAlarmBtn();
+                        if (piketAlarmEnabled) {
+                            playOverdueSiren();
+                        }
+                    };
+                    updateAlarmBtn();
+                    setInterval(() => {
+                        if (!piketAlarmEnabled) return;
+                        const banner = document.getElementById('piket-overdue-banner');
+                        if (banner && !banner.classList.contains('hidden')) {
+                            playOverdueSiren();
+                        }
+                    }, 60000);
                 })();
             </script>
         @endif

@@ -68,6 +68,9 @@ class RoomDashboardController extends Controller
         $scannerMonitor = ($room->slug === 'logistik' && Schema::hasTable('log_stock_movements'))
             ? $this->inventory->scannerMonitorData($room->id)
             : null;
+        $logistikAlerts = ($room->slug === 'logistik' && Schema::hasTable('log_firearms'))
+            ? $this->inventory->logistikComplianceAlerts($room->id)
+            : null;
 
         return view('rooms.dashboard', [
             'room' => $room,
@@ -79,6 +82,7 @@ class RoomDashboardController extends Controller
             'specialMenus' => $specialMenus,
             'weaponDashboard' => $weaponDashboard,
             'scannerMonitor' => $scannerMonitor,
+            'logistikAlerts' => $logistikAlerts,
         ]);
     }
 

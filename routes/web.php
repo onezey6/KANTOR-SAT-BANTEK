@@ -28,6 +28,8 @@ use App\Http\Controllers\Rooms\Logistik\PiketShiftController;
 use App\Http\Controllers\Rooms\Logistik\ScanBarcodeController;
 use App\Http\Controllers\Rooms\Logistik\ScanReportController;
 use App\Http\Controllers\Rooms\Logistik\SettingController as LogistikSettingController;
+use App\Http\Controllers\Rooms\Logistik\StockOpnameController;
+use App\Http\Controllers\Rooms\Logistik\StrengthReportController;
 use App\Http\Controllers\Rooms\Logistik\TrashController;
 use App\Http\Controllers\Rooms\Ops\AdminLetterController;
 use App\Http\Controllers\Rooms\Ops\FileUploadController;
@@ -94,26 +96,38 @@ Route::middleware('auth')->group(function (): void {
         ->name('rooms.logistik.')
         ->middleware('room.access:logistik')
         ->group(function (): void {
-            Route::get('/senpi-piket', [FirearmPiketController::class, 'index'])->name('piket.index');
-            Route::post('/senpi-piket', [FirearmPiketController::class, 'store'])->name('piket.store');
-            Route::post('/senpi-piket/{piketLog}/kembalikan', [FirearmPiketController::class, 'returnFirearm'])->name('piket.return');
-            Route::delete('/senpi-piket/{piketLog}', [FirearmPiketController::class, 'destroy'])->name('piket.destroy');
+            Route::middleware('logistik.role:admin,petugas_gudang,petugas_piket,pimpinan')->group(function (): void {
+                Route::get('/senpi-piket', [FirearmPiketController::class, 'index'])->name('piket.index');
+                Route::get('/izin-senpi', [FirearmPermitController::class, 'index'])->name('permits.index');
+                Route::get('/izin-senpi/{permit}/unduh', [FirearmPermitController::class, 'download'])->name('permits.download');
+                Route::get('/gudang-senpi', [FirearmWarehouseController::class, 'index'])->name('warehouse.index');
+                Route::get('/perawatan-senpi', [FirearmCleaningController::class, 'index'])->name('cleanings.index');
+                Route::get('/laporan-apel-pdf', [StrengthReportController::class, 'pdf'])->name('apel.pdf');
+            });
 
-            Route::get('/izin-senpi', [FirearmPermitController::class, 'index'])->name('permits.index');
-            Route::post('/izin-senpi', [FirearmPermitController::class, 'store'])->name('permits.store');
-            Route::get('/izin-senpi/{permit}/unduh', [FirearmPermitController::class, 'download'])->name('permits.download');
-            Route::delete('/izin-senpi/{permit}', [FirearmPermitController::class, 'destroy'])->name('permits.destroy');
+            Route::middleware('logistik.role:admin,petugas_gudang,petugas_piket')->group(function (): void {
+                Route::post('/senpi-piket', [FirearmPiketController::class, 'store'])->name('piket.store');
+                Route::post('/senpi-piket/{piketLog}/kembalikan', [FirearmPiketController::class, 'returnFirearm'])->name('piket.return');
 
-            Route::get('/gudang-senpi', [FirearmWarehouseController::class, 'index'])->name('warehouse.index');
-            Route::post('/gudang-senpi/inventaris', [FirearmWarehouseController::class, 'storeFirearm'])->name('warehouse.firearms.store');
-            Route::put('/gudang-senpi/inventaris/{firearm}', [FirearmWarehouseController::class, 'updateFirearm'])->name('warehouse.firearms.update');
-            Route::delete('/gudang-senpi/inventaris/{firearm}', [FirearmWarehouseController::class, 'destroyFirearm'])->name('warehouse.firearms.destroy');
-            Route::post('/gudang-senpi/cek-stok', [FirearmWarehouseController::class, 'storeStockCheck'])->name('warehouse.checks.store');
-            Route::delete('/gudang-senpi/cek-stok/{stockCheck}', [FirearmWarehouseController::class, 'destroyStockCheck'])->name('warehouse.checks.destroy');
+                Route::get('/stock-opname', [StockOpnameController::class, 'index'])->name('opname.index');
+                Route::post('/stock-opname/simpan', [StockOpnameController::class, 'commit'])->name('opname.commit');
+            });
 
-            Route::get('/perawatan-senpi', [FirearmCleaningController::class, 'index'])->name('cleanings.index');
-            Route::post('/perawatan-senpi', [FirearmCleaningController::class, 'store'])->name('cleanings.store');
-            Route::delete('/perawatan-senpi/{cleaning}', [FirearmCleaningController::class, 'destroy'])->name('cleanings.destroy');
+            Route::middleware('logistik.role:admin,petugas_gudang')->group(function (): void {
+                Route::delete('/senpi-piket/{piketLog}', [FirearmPiketController::class, 'destroy'])->name('piket.destroy');
+
+                Route::post('/izin-senpi', [FirearmPermitController::class, 'store'])->name('permits.store');
+                Route::delete('/izin-senpi/{permit}', [FirearmPermitController::class, 'destroy'])->name('permits.destroy');
+
+                Route::post('/gudang-senpi/inventaris', [FirearmWarehouseController::class, 'storeFirearm'])->name('warehouse.firearms.store');
+                Route::put('/gudang-senpi/inventaris/{firearm}', [FirearmWarehouseController::class, 'updateFirearm'])->name('warehouse.firearms.update');
+                Route::delete('/gudang-senpi/inventaris/{firearm}', [FirearmWarehouseController::class, 'destroyFirearm'])->name('warehouse.firearms.destroy');
+                Route::post('/gudang-senpi/cek-stok', [FirearmWarehouseController::class, 'storeStockCheck'])->name('warehouse.checks.store');
+                Route::delete('/gudang-senpi/cek-stok/{stockCheck}', [FirearmWarehouseController::class, 'destroyStockCheck'])->name('warehouse.checks.destroy');
+
+                Route::post('/perawatan-senpi', [FirearmCleaningController::class, 'store'])->name('cleanings.store');
+                Route::delete('/perawatan-senpi/{cleaning}', [FirearmCleaningController::class, 'destroy'])->name('cleanings.destroy');
+            });
 
             // Inventaris Barang, Peminjaman, BA PDF, Kios Piket & Verifikasi Wajah (Khusus Logistik)
             Route::get('/barang', [ItemController::class, 'index'])->name('items.index');
@@ -158,6 +172,8 @@ Route::middleware('auth')->group(function (): void {
                 Route::delete('/sampah/barang/{id}/hapus-permanen', [TrashController::class, 'forceDeleteItem'])->whereNumber('id')->name('trash.items.force');
                 Route::post('/sampah/peminjaman/{id}/pulihkan', [TrashController::class, 'restoreLoan'])->whereNumber('id')->name('trash.loans.restore');
                 Route::delete('/sampah/peminjaman/{id}/hapus-permanen', [TrashController::class, 'forceDeleteLoan'])->whereNumber('id')->name('trash.loans.force');
+                Route::post('/sampah/senpi/{id}/pulihkan', [TrashController::class, 'restoreFirearm'])->whereNumber('id')->name('trash.firearms.restore');
+                Route::delete('/sampah/senpi/{id}/hapus-permanen', [TrashController::class, 'forceDeleteFirearm'])->whereNumber('id')->name('trash.firearms.force');
                 Route::post('/sampah/pulihkan-semua', [TrashController::class, 'restoreAll'])->name('trash.restore-all');
                 Route::delete('/sampah/kosongkan', [TrashController::class, 'emptyTrash'])->name('trash.empty');
             });

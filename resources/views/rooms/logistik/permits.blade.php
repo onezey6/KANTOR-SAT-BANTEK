@@ -34,17 +34,22 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Pangkat</label>
-                        <input type="text" name="holder_rank" value="{{ old('holder_rank', 'Iptu') }}" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
+                        <input id="permit-rank" type="text" name="holder_rank" value="{{ old('holder_rank', 'Iptu') }}" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">NRP</label>
-                        <input type="text" name="holder_nrp" value="{{ old('holder_nrp') }}" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-sm text-slate-100">
+                        <input id="permit-nrp" type="text" name="holder_nrp" value="{{ old('holder_nrp') }}" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-sm text-slate-100">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Nama Pemegang Izin</label>
-                    <input type="text" name="holder_name" value="{{ old('holder_name') }}" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
+                    <input id="permit-name" type="text" name="holder_name" list="permit-personnel-list" value="{{ old('holder_name') }}" required placeholder="Ketik atau pilih personel..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
+                    <datalist id="permit-personnel-list">
+                        @foreach ($personnelSuggestions as $person)
+                            <option value="{{ $person['name'] }}">{{ trim($person['rank'].' '.$person['name'].($person['nrp'] ? ' (NRP '.$person['nrp'].')' : '')) }}</option>
+                        @endforeach
+                    </datalist>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -146,4 +151,22 @@
             </div>
         </section>
     </div>
+
+    <script>
+        (function initPermitAutocomplete() {
+            const suggestions = @json($personnelSuggestions);
+            const nameInput = document.getElementById('permit-name');
+            const rankInput = document.getElementById('permit-rank');
+            const nrpInput = document.getElementById('permit-nrp');
+            if (!nameInput) return;
+
+            nameInput.addEventListener('change', () => {
+                const match = suggestions.find((p) => p.name.toLowerCase() === nameInput.value.trim().toLowerCase());
+                if (match) {
+                    if (rankInput && match.rank) rankInput.value = match.rank;
+                    if (nrpInput && match.nrp) nrpInput.value = match.nrp;
+                }
+            });
+        })();
+    </script>
 </x-room-layout>

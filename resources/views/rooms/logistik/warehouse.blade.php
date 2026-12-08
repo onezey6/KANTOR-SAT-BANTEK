@@ -22,6 +22,30 @@
         </div>
     </section>
 
+    <section class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-300 mr-1">Stok Amunisi Per Kaliber:</span>
+            @forelse ($ammoByCaliber as $cal)
+                <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-cyan-400/30 font-mono text-xs text-cyan-300">
+                    {{ $cal['caliber'] }}: <strong class="text-slate-100">{{ number_format($cal['total_ammo']) }} btr</strong>
+                    <span class="text-slate-500">({{ $cal['firearm_count'] }} senpi)</span>
+                </span>
+            @empty
+                <span class="text-xs text-slate-500">Belum ada data kaliber.</span>
+            @endforelse
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            @if (auth()->user()->hasLogistikRole(\App\Enums\Logistik\LogistikRole::Admin, \App\Enums\Logistik\LogistikRole::PetugasGudang, \App\Enums\Logistik\LogistikRole::PetugasPiket))
+                <a href="{{ route('rooms.logistik.opname.index') }}" class="px-3 py-1.5 rounded-lg bg-emerald-400/15 border border-emerald-400/40 text-emerald-300 font-semibold hover:bg-emerald-400/25">
+                    Stock Opname Cepat
+                </a>
+            @endif
+            <a href="{{ route('rooms.logistik.apel.pdf') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400/15 border border-yellow-400/40 text-yellow-300 font-semibold hover:bg-yellow-400/25">
+                Cetak Apel Kekuatan (PDF)
+            </a>
+        </div>
+    </section>
+
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div class="xl:col-span-4 space-y-6">
             <section class="p-5 rounded-xl bg-slate-900 border border-slate-800">

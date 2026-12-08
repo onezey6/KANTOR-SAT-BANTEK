@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Rooms\Logistik;
 use App\Http\Controllers\Concerns\ResolvesCurrentRoom;
 use App\Http\Controllers\Controller;
 use App\Models\LogFirearm;
+use App\Models\LogFirearmPermit;
 use App\Models\LogFirearmPiketLog;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Logistik\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,8 @@ use Illuminate\View\View;
 class FirearmPiketController extends Controller
 {
     use ResolvesCurrentRoom;
+
+    public function __construct(private InventoryService $inventory) {}
 
     public function index(Request $request): View
     {
@@ -45,11 +49,30 @@ class FirearmPiketController extends Controller
             ->latest('returned_at')
             ->paginate(10);
 
+        $simsaByNrp = LogFirearmPermit::query()
+            ->where('room_id', $room->id)
+            ->orderByDesc('expired_date')
+            ->get()
+            ->groupBy('holder_nrp')
+            ->map(function ($group): array {
+                /** @var LogFirearmPermit $permit */
+                $permit = $group->first();
+
+                return [
+                    'status' => $permit->isExpired() ? 'expired' : ($permit->isExpiringSoon() ? 'expiring_soon' : 'valid'),
+                    'permit_number' => $permit->permit_number,
+                    'expired_date' => $permit->expired_date->format('d/m/Y'),
+                ];
+            })
+            ->all();
+
         return view('rooms.logistik.piket', [
             'room' => $room,
             'availableFirearms' => $availableFirearms,
             'activeLogs' => $activeLogs,
             'historyLogs' => $historyLogs,
+            'personnelSuggestions' => $this->inventory->personnelSuggestions($room->id),
+            'simsaByNrp' => $simsaByNrp,
         ]);
     }
 
@@ -64,8 +87,22 @@ class FirearmPiketController extends Controller
             'borrower_rank' => ['required', 'string', 'max:60'],
             'duty_post' => ['required', 'string', 'max:120'],
             'ammo_out' => ['required', 'integer', 'min:0', 'max:500'],
+            'allow_expired_simsa' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $simsa = $this->inventory->evaluatePersonnelSimsa(
+            $room->id,
+            $validated['borrower_nrp'],
+            $validated['borrower_name'],
+            (int) $validated['log_firearm_id']
+        );
+
+        if ($simsa['status'] === 'expired' && ! $request->boolean('allow_expired_simsa')) {
+            throw ValidationException::withMessages([
+                'borrower_nrp' => 'Penyerahan diblokir: '.$simsa['message'].' Perpanjang SIMSA terlebih dahulu atau centang opsi override darurat.',
+            ]);
+        }
 
         /** @var User $user */
         $user = $request->user();
@@ -115,6 +152,16 @@ class FirearmPiketController extends Controller
                 'ammo_stock' => $firearm->ammo_stock - $ammoOut,
             ]);
 
+            $this->inventory->syncFirearmToWeaponItem(
+                firearm: $firearm->fresh() ?? $firearm,
+                actorId: $user->id,
+                holderName: $validated['borrower_name'],
+                holderRank: $validated['borrower_rank'],
+                holderNrp: $validated['borrower_nrp'],
+                deploymentStatus: 'PIKET: '.$validated['duty_post'],
+                note: sprintf('Pengambilan senpi piket (%s)', $validated['duty_post']),
+            );
+
             AuditLogger::log(
                 action: 'checkout_firearm',
                 tableName: 'log_firearm_piket_logs',
@@ -124,9 +171,15 @@ class FirearmPiketController extends Controller
             );
         });
 
-        return redirect()
+        $redirect = redirect()
             ->route('rooms.logistik.piket.index')
             ->with('status', 'Senpi piket tercatat keluar dan status gudang diperbarui otomatis menjadi dipakai_piket.');
+
+        if (in_array($simsa['status'], ['missing', 'expiring_soon'], true)) {
+            $redirect->with('simsa_warning', $simsa['message']);
+        }
+
+        return $redirect;
     }
 
     public function returnFirearm(Request $request, LogFirearmPiketLog $piketLog): RedirectResponse
@@ -140,7 +193,10 @@ class FirearmPiketController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($room, $piketLog, $validated): void {
+        /** @var User $user */
+        $user = $request->user();
+
+        DB::transaction(function () use ($room, $piketLog, $validated, $user): void {
             /** @var LogFirearmPiketLog $lockedLog */
             $lockedLog = LogFirearmPiketLog::query()->lockForUpdate()->findOrFail($piketLog->id);
 
@@ -150,17 +206,30 @@ class FirearmPiketController extends Controller
                 ]);
             }
 
+            $ammoReturned = (int) $validated['ammo_returned'];
+            if ($ammoReturned > $lockedLog->ammo_out) {
+                throw ValidationException::withMessages([
+                    'ammo_returned' => sprintf('Jumlah amunisi kembali (%d btr) tidak boleh melebihi jumlah keluar (%d btr).', $ammoReturned, $lockedLog->ammo_out),
+                ]);
+            }
+
+            $diff = $lockedLog->ammo_out - $ammoReturned;
+            $returnNotes = trim((string) ($validated['notes'] ?? ''));
+            if ($diff > 0 && $returnNotes === '') {
+                throw ValidationException::withMessages([
+                    'notes' => sprintf('Wajib mengisi keterangan pemakaian/selisih amunisi karena berkurang %d butir.', $diff),
+                ]);
+            }
+
             /** @var LogFirearm $firearm */
             $firearm = LogFirearm::query()->lockForUpdate()->findOrFail($lockedLog->log_firearm_id);
             $this->assertRoomOwnership($room, $firearm);
-
-            $ammoReturned = (int) $validated['ammo_returned'];
 
             $lockedLog->update([
                 'ammo_returned' => $ammoReturned,
                 'returned_at' => now(),
                 'return_condition' => $validated['return_condition'],
-                'notes' => $validated['notes'] ?? $lockedLog->notes,
+                'notes' => $returnNotes !== '' ? $returnNotes : $lockedLog->notes,
             ]);
 
             $firearm->update([
@@ -169,11 +238,24 @@ class FirearmPiketController extends Controller
                 'ammo_stock' => $firearm->ammo_stock + $ammoReturned,
             ]);
 
+            $this->inventory->syncFirearmToWeaponItem(
+                firearm: $firearm->fresh() ?? $firearm,
+                actorId: $user->id,
+                deploymentStatus: 'GUDANG',
+                note: sprintf('Pengembalian senpi piket ke gudang (kondisi: %s)', $validated['return_condition']),
+                clearHolder: true,
+            );
+
+            $auditDesc = sprintf('Pengembalian senpi piket %s ke gudang oleh %s', $firearm->serial_number, $lockedLog->borrower_name);
+            if ($diff > 0) {
+                $auditDesc .= sprintf(' [Selisih amunisi -%d btr: %s]', $diff, $returnNotes);
+            }
+
             AuditLogger::log(
                 action: 'return_firearm',
                 tableName: 'log_firearm_piket_logs',
                 recordId: $lockedLog->id,
-                description: sprintf('Pengembalian senpi piket %s ke gudang oleh %s', $firearm->serial_number, $lockedLog->borrower_name),
+                description: $auditDesc,
                 roomId: $room->id,
             );
         });
@@ -190,10 +272,18 @@ class FirearmPiketController extends Controller
 
         abort_if($piketLog->returned_at === null, 422, 'Log senpi yang masih aktif dipakai piket harus dikembalikan terlebih dahulu.');
 
+        AuditLogger::log(
+            action: 'delete',
+            tableName: 'log_firearm_piket_logs',
+            recordId: $piketLog->id,
+            description: sprintf('Mengarsipkan riwayat piket senpi oleh %s', $piketLog->borrower_name),
+            roomId: $room->id,
+        );
+
         $piketLog->delete();
 
         return redirect()
             ->route('rooms.logistik.piket.index')
-            ->with('status', 'Riwayat log senpi piket berhasil dihapus.');
+            ->with('status', 'Riwayat log senpi piket berhasil diarsipkan.');
     }
 }

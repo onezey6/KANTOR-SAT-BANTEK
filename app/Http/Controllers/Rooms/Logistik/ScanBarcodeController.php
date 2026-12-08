@@ -65,6 +65,7 @@ class ScanBarcodeController extends Controller
             'todaySummary' => $todaySummary,
             'initialMode' => $initialMode,
             'preselectedBarcode' => $preselectedBarcode,
+            'personnelSuggestions' => $this->inventory->personnelSuggestions($room->id),
         ]);
     }
 
@@ -214,6 +215,10 @@ class ScanBarcodeController extends Controller
                 ];
             });
 
+        $simsa = $item->category?->code === 'SENJATA'
+            ? $this->inventory->evaluatePersonnelSimsa($room->id, $item->holder_nrp, $item->holder_name)
+            : null;
+
         return response()->json([
             'found' => true,
             'item' => [
@@ -236,6 +241,10 @@ class ScanBarcodeController extends Controller
                 'deployment_status' => $item->deployment_status,
                 'is_checked_out' => $item->category?->code === 'SENJATA'
                     && ($item->status === ItemStatus::Dipinjam || ($item->deployment_status !== null && $item->deployment_status !== 'GUDANG')),
+                'simsa' => $simsa ? [
+                    'status' => $simsa['status'],
+                    'message' => $simsa['message'],
+                ] : null,
                 'last_movements' => $lastMovements,
             ],
         ]);
@@ -410,21 +419,44 @@ class ScanBarcodeController extends Controller
                     );
                     $this->inventory->syncWeaponItemToFirearm($freshItem);
 
-                    if ($type === 'in' && ! empty($freshItem->serial_number)) {
+                    if (! empty($freshItem->serial_number)) {
                         $firearmId = LogFirearm::query()
                             ->where('room_id', $room->id)
                             ->where('serial_number', $freshItem->serial_number)
                             ->value('id');
 
                         if ($firearmId !== null) {
-                            LogFirearmPiketLog::query()
-                                ->where('room_id', $room->id)
-                                ->where('log_firearm_id', $firearmId)
-                                ->whereNull('returned_at')
-                                ->update([
-                                    'returned_at' => now(),
-                                    'return_condition' => 'Baik (Scan Masuk)',
-                                ]);
+                            if ($type === 'in') {
+                                LogFirearmPiketLog::query()
+                                    ->where('room_id', $room->id)
+                                    ->where('log_firearm_id', $firearmId)
+                                    ->whereNull('returned_at')
+                                    ->update([
+                                        'returned_at' => now(),
+                                        'return_condition' => 'Baik (Scan Masuk)',
+                                    ]);
+                            } elseif ($type === 'out') {
+                                $hasOpenPiket = LogFirearmPiketLog::query()
+                                    ->where('room_id', $room->id)
+                                    ->where('log_firearm_id', $firearmId)
+                                    ->whereNull('returned_at')
+                                    ->exists();
+
+                                if (! $hasOpenPiket) {
+                                    LogFirearmPiketLog::query()->create([
+                                        'room_id' => $room->id,
+                                        'log_firearm_id' => $firearmId,
+                                        'handled_by' => $user?->id,
+                                        'borrower_name' => $resolvedPartner !== '-' ? $resolvedPartner : 'Pemegang Scan Keluar',
+                                        'borrower_nrp' => $freshItem->holder_nrp ?: '-',
+                                        'borrower_rank' => $freshItem->holder_rank ?: '-',
+                                        'duty_post' => $resolvedSourceDest,
+                                        'ammo_out' => 0,
+                                        'checked_out_at' => now(),
+                                        'notes' => "Sinkronisasi otomatis Scan Keluar ({$referenceNo})",
+                                    ]);
+                                }
+                            }
                         }
                     }
                 }

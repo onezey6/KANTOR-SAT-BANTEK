@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\LogFirearm;
 use App\Models\LogFirearmCleaning;
 use App\Models\User;
+use App\Services\AuditLogger;
+use App\Services\Logistik\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -18,6 +20,8 @@ use Illuminate\View\View;
 class FirearmCleaningController extends Controller
 {
     use ResolvesCurrentRoom;
+
+    public function __construct(private InventoryService $inventory) {}
 
     public function index(Request $request): View
     {
@@ -83,6 +87,12 @@ class FirearmCleaningController extends Controller
                 'last_cleaned_at' => $latestTimestamp,
                 'condition' => $validated['condition_after'],
             ]);
+
+            $this->inventory->syncFirearmToWeaponItem(
+                firearm: $firearm->fresh() ?? $firearm,
+                actorId: $user->id,
+                note: sprintf('Update kondisi pasca Harwat (%s)', $validated['maintenance_type']),
+            );
         });
 
         return redirect()
@@ -94,6 +104,14 @@ class FirearmCleaningController extends Controller
     {
         $room = $this->resolveRoom($request, 'logistik');
         $this->assertRoomOwnership($room, $cleaning);
+
+        AuditLogger::log(
+            action: 'delete',
+            tableName: 'log_firearm_cleanings',
+            recordId: $cleaning->id,
+            description: sprintf('Menghapus catatan Harwat senpi (%s)', $cleaning->maintenance_type),
+            roomId: $room->id,
+        );
 
         $cleaning->delete();
 

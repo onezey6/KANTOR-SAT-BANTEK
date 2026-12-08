@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\LogFirearm;
 use App\Models\LogFirearmStockCheck;
 use App\Models\User;
+use App\Services\AuditLogger;
+use App\Services\Logistik\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,6 +19,8 @@ use Illuminate\View\View;
 class FirearmWarehouseController extends Controller
 {
     use ResolvesCurrentRoom;
+
+    public function __construct(private InventoryService $inventory) {}
 
     public function index(Request $request): View
     {
@@ -74,6 +78,7 @@ class FirearmWarehouseController extends Controller
             'firearmTypes' => $firearmTypes,
             'stockChecks' => $stockChecks,
             'summary' => $summary,
+            'ammoByCaliber' => $this->inventory->ammoSummaryByCaliber($room->id),
             'search' => $search,
             'selectedType' => $firearmType,
             'selectedStatus' => $statusFilter,
@@ -95,10 +100,18 @@ class FirearmWarehouseController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        LogFirearm::query()->create([
+        $firearm = LogFirearm::query()->create([
             'room_id' => $room->id,
             ...$validated,
         ]);
+
+        $this->inventory->syncFirearmToWeaponItem(
+            firearm: $firearm,
+            actorId: $request->user()?->id,
+            deploymentStatus: $firearm->status === 'di_gudang' ? 'GUDANG' : null,
+            note: 'Penambahan master senpi gudang',
+            clearHolder: $firearm->status === 'di_gudang',
+        );
 
         return redirect()
             ->route('rooms.logistik.warehouse.index')
@@ -122,6 +135,14 @@ class FirearmWarehouseController extends Controller
 
         $firearm->update($validated);
 
+        $this->inventory->syncFirearmToWeaponItem(
+            firearm: $firearm->fresh() ?? $firearm,
+            actorId: $request->user()?->id,
+            deploymentStatus: $firearm->status === 'di_gudang' ? 'GUDANG' : null,
+            note: 'Pembaruan data master senpi gudang',
+            clearHolder: $firearm->status === 'di_gudang',
+        );
+
         return redirect()
             ->route('rooms.logistik.warehouse.index')
             ->with('status', 'Data inventaris senpi berhasil diperbarui.');
@@ -134,11 +155,19 @@ class FirearmWarehouseController extends Controller
 
         abort_if($firearm->status === 'dipakai_piket', 422, 'Senpi yang sedang dipakai piket tidak dapat dihapus dari master gudang.');
 
+        AuditLogger::log(
+            action: 'delete',
+            tableName: 'log_firearms',
+            recordId: $firearm->id,
+            description: sprintf('Mengarsipkan master senpi %s (%s) ke Recycle Bin', $firearm->serial_number, $firearm->firearm_type),
+            roomId: $room->id,
+        );
+
         $firearm->delete();
 
         return redirect()
             ->route('rooms.logistik.warehouse.index')
-            ->with('status', 'Master senpi berhasil dihapus dari gudang.');
+            ->with('status', 'Master senpi berhasil diarsipkan ke Sampah (Recycle Bin).');
     }
 
     public function storeStockCheck(Request $request): RedirectResponse

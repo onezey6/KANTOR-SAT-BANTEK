@@ -7,10 +7,14 @@ namespace App\Services\Logistik;
 use App\Enums\Logistik\ItemCondition;
 use App\Enums\Logistik\ItemStatus;
 use App\Models\LogFirearm;
+use App\Models\LogFirearmPermit;
 use App\Models\Logistik\LogCategory;
 use App\Models\Logistik\LogItem;
 use App\Models\Logistik\LogItemCustodyLog;
+use App\Models\Logistik\LogLocation;
 use App\Models\Logistik\LogStockMovement;
+use App\Models\RoomPersonnel;
+use App\Models\Sdm\SdmPersonnel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -636,6 +640,385 @@ class InventoryService
                 ->latest('scanned_at')
                 ->limit(10)
                 ->get(),
+        ];
+    }
+
+    /**
+     * Collect personnel suggestions across SDM, RoomPersonnel, and active Logistik weapon holders.
+     *
+     * @return list<array{name: string, rank: string, nrp: string}>
+     */
+    public function personnelSuggestions(int $roomId): array
+    {
+        $map = [];
+
+        foreach (SdmPersonnel::query()->orderBy('name')->get(['name', 'rank', 'nrp']) as $sdm) {
+            $key = strtoupper(trim($sdm->name));
+            if ($key === '') {
+                continue;
+            }
+
+            $map[$key] = [
+                'name' => trim($sdm->name),
+                'rank' => trim((string) $sdm->rank),
+                'nrp' => trim((string) ($sdm->nrp ?? '')),
+            ];
+        }
+
+        foreach (RoomPersonnel::query()->orderBy('nama')->get(['nama', 'pangkat', 'nrp']) as $rp) {
+            $key = strtoupper(trim($rp->nama));
+            if ($key !== '' && ! isset($map[$key])) {
+                $map[$key] = [
+                    'name' => trim($rp->nama),
+                    'rank' => trim((string) ($rp->pangkat ?? '')),
+                    'nrp' => trim((string) ($rp->nrp ?? '')),
+                ];
+            }
+        }
+
+        foreach (LogItem::query()->where('room_id', $roomId)->whereNotNull('holder_name')->select('holder_name', 'holder_rank', 'holder_nrp')->distinct()->get() as $holder) {
+            $key = strtoupper(trim((string) $holder->holder_name));
+            if ($key !== '' && ! isset($map[$key])) {
+                $map[$key] = [
+                    'name' => trim((string) $holder->holder_name),
+                    'rank' => trim((string) ($holder->holder_rank ?? '')),
+                    'nrp' => trim((string) ($holder->holder_nrp ?? '')),
+                ];
+            }
+        }
+
+        ksort($map);
+
+        return array_values($map);
+    }
+
+    /**
+     * Synchronize a LogFirearm change (Kendali Senpi) back into LogItem (Inventaris & Rekap Personel).
+     */
+    public function syncFirearmToWeaponItem(
+        LogFirearm $firearm,
+        ?int $actorId = null,
+        ?string $holderName = null,
+        ?string $holderRank = null,
+        ?string $holderNrp = null,
+        ?string $deploymentStatus = null,
+        ?string $note = null,
+        bool $clearHolder = false,
+    ): ?LogItem {
+        $serial = trim((string) $firearm->serial_number);
+        if ($serial === '') {
+            return null;
+        }
+
+        $weaponCategory = LogCategory::query()
+            ->where('room_id', $firearm->room_id)
+            ->where('code', 'SENJATA')
+            ->first();
+
+        $item = LogItem::query()
+            ->where('room_id', $firearm->room_id)
+            ->where('serial_number', $serial)
+            ->when($weaponCategory !== null, fn (Builder $q) => $q->where('category_id', $weaponCategory->id))
+            ->first();
+
+        $mappedCondition = match ($firearm->condition) {
+            'rusak_ringan' => ItemCondition::RusakRingan,
+            'rusak_berat' => ItemCondition::RusakBerat,
+            default => ItemCondition::Baik,
+        };
+
+        $mappedStatus = match ($firearm->status) {
+            'dipakai_piket' => ItemStatus::Dipinjam,
+            'perawatan' => ItemStatus::Diservis,
+            default => ItemStatus::Tersedia,
+        };
+
+        $targetQty = $firearm->status === 'di_gudang' ? 1 : 0;
+        $gudangLocId = LogLocation::query()->where('room_id', $firearm->room_id)->where('code', 'GDG-SENPI-01')->value('id');
+        $opsLocId = LogLocation::query()->where('room_id', $firearm->room_id)->where('code', 'PEMEGANG-OPS')->value('id');
+
+        if ($item === null) {
+            if ($weaponCategory === null) {
+                return null;
+            }
+
+            $cleanCode = preg_replace('/[^A-Za-z0-9]/', '', $serial) ?: (string) $firearm->id;
+            $baseCode = substr('SNP-'.strtoupper($cleanCode), 0, 36);
+            $code = $baseCode;
+            $suffix = 1;
+            while (LogItem::withTrashed()->where('room_id', $firearm->room_id)->where('code', $code)->exists()) {
+                $code = substr($baseCode, 0, 32).'-'.$suffix++;
+            }
+
+            $barcode = $serial;
+            if (LogItem::withTrashed()->where('room_id', $firearm->room_id)->where('barcode', $barcode)->exists()) {
+                $barcode = $code;
+            }
+
+            $resolvedDeployment = $deploymentStatus !== null
+                ? strtoupper(trim($deploymentStatus))
+                : ($firearm->status === 'di_gudang' ? 'GUDANG' : ($firearm->status === 'perawatan' ? 'PERAWATAN' : 'PIKET'));
+
+            $item = LogItem::query()->create([
+                'room_id' => $firearm->room_id,
+                'category_id' => $weaponCategory->id,
+                'location_id' => $firearm->status === 'di_gudang' ? $gudangLocId : $opsLocId,
+                'code' => $code,
+                'barcode' => $barcode,
+                'name' => $firearm->firearm_type,
+                'model' => $firearm->firearm_type,
+                'serial_number' => $serial,
+                'holder_name' => $clearHolder || $firearm->status === 'di_gudang' ? null : ($holderName ? trim($holderName) : null),
+                'holder_rank' => $clearHolder || $firearm->status === 'di_gudang' ? null : ($holderRank ? trim($holderRank) : null),
+                'holder_nrp' => $clearHolder || $firearm->status === 'di_gudang' ? null : ($holderNrp ? trim($holderNrp) : null),
+                'deployment_status' => $resolvedDeployment,
+                'condition' => $mappedCondition,
+                'status' => $mappedStatus,
+                'quantity' => $targetQty,
+                'min_quantity' => 1,
+                'notes' => $firearm->notes,
+            ]);
+
+            $this->recordCustodyChange(
+                $item,
+                $actorId,
+                null,
+                null,
+                $note ?: 'Sinkronisasi otomatis dari Kendali Senpi'
+            );
+
+            return $item;
+        }
+
+        $prevHolder = $item->holderLabel();
+        $prevDeployment = $item->deployment_status;
+
+        $payload = [
+            'condition' => $mappedCondition,
+            'status' => $mappedStatus,
+            'quantity' => $targetQty,
+        ];
+
+        if ($firearm->status === 'di_gudang' && $gudangLocId !== null) {
+            $payload['location_id'] = $gudangLocId;
+        } elseif ($firearm->status === 'dipakai_piket' && $opsLocId !== null) {
+            $payload['location_id'] = $opsLocId;
+        }
+
+        if ($deploymentStatus !== null) {
+            $payload['deployment_status'] = strtoupper(trim($deploymentStatus));
+        } elseif ($firearm->status === 'di_gudang') {
+            $payload['deployment_status'] = 'GUDANG';
+        } elseif ($firearm->status === 'perawatan') {
+            $payload['deployment_status'] = 'PERAWATAN';
+        }
+
+        if ($clearHolder || $firearm->status === 'di_gudang') {
+            $payload['holder_name'] = null;
+            $payload['holder_rank'] = null;
+            $payload['holder_nrp'] = null;
+            $payload['holder_unit'] = null;
+        } else {
+            if ($holderName !== null && trim($holderName) !== '') {
+                $payload['holder_name'] = trim($holderName);
+            }
+            if ($holderRank !== null && trim($holderRank) !== '') {
+                $payload['holder_rank'] = trim($holderRank);
+            }
+            if ($holderNrp !== null && trim($holderNrp) !== '') {
+                $payload['holder_nrp'] = trim($holderNrp);
+            }
+        }
+
+        $item->update($payload);
+
+        $freshItem = $item->fresh();
+        if ($freshItem !== null) {
+            $this->recordCustodyChange(
+                $freshItem,
+                $actorId,
+                $prevHolder,
+                $prevDeployment,
+                $note ?: 'Sinkronisasi otomatis dari Kendali Senpi'
+            );
+        }
+
+        return $freshItem;
+    }
+
+    /**
+     * Evaluate SIMSA / firearm permit validity for a given personnel NRP or name.
+     *
+     * @return array{status: string, permit: ?LogFirearmPermit, message: string}
+     */
+    public function evaluatePersonnelSimsa(int $roomId, ?string $nrp, ?string $name, ?int $firearmId = null): array
+    {
+        $cleanNrp = trim((string) $nrp);
+        $cleanName = trim((string) $name);
+
+        if ($cleanNrp === '' && $cleanName === '') {
+            return [
+                'status' => 'missing',
+                'permit' => null,
+                'message' => 'Data NRP / nama pemegang belum diisi untuk pengecekan SIMSA.',
+            ];
+        }
+
+        $query = LogFirearmPermit::query()
+            ->where('room_id', $roomId)
+            ->where(function (Builder $q) use ($cleanNrp, $cleanName): void {
+                if ($cleanNrp !== '' && $cleanNrp !== '-') {
+                    $q->where('holder_nrp', $cleanNrp);
+                }
+                if ($cleanName !== '') {
+                    if ($cleanNrp !== '' && $cleanNrp !== '-') {
+                        $q->orWhereRaw('LOWER(holder_name) = ?', [strtolower($cleanName)]);
+                    } else {
+                        $q->whereRaw('LOWER(holder_name) = ?', [strtolower($cleanName)]);
+                    }
+                }
+            });
+
+        if ($firearmId !== null) {
+            $query->orderByRaw('CASE WHEN log_firearm_id = ? THEN 0 ELSE 1 END', [$firearmId]);
+        }
+
+        /** @var LogFirearmPermit|null $permit */
+        $permit = $query->orderByDesc('expired_date')->first();
+
+        if ($permit === null) {
+            return [
+                'status' => 'missing',
+                'permit' => null,
+                'message' => 'Belum ada SIMSA / Surat Izin Senpi tercatat untuk personel ini.',
+            ];
+        }
+
+        if ($permit->isExpired()) {
+            return [
+                'status' => 'expired',
+                'permit' => $permit,
+                'message' => sprintf(
+                    '%s (%s) a.n. %s sudah KEDALUWARSA sejak %s.',
+                    $permit->permit_type,
+                    $permit->permit_number,
+                    $permit->holder_name,
+                    $permit->expired_date->format('d/m/Y')
+                ),
+            ];
+        }
+
+        if ($permit->isExpiringSoon()) {
+            return [
+                'status' => 'expiring_soon',
+                'permit' => $permit,
+                'message' => sprintf(
+                    '%s (%s) berlaku s.d. %s (%d hari lagi).',
+                    $permit->permit_type,
+                    $permit->permit_number,
+                    $permit->expired_date->format('d/m/Y'),
+                    $permit->daysRemaining()
+                ),
+            ];
+        }
+
+        return [
+            'status' => 'valid',
+            'permit' => $permit,
+            'message' => sprintf(
+                '%s (%s) aktif s.d. %s.',
+                $permit->permit_type,
+                $permit->permit_number,
+                $permit->expired_date->format('d/m/Y')
+            ),
+        ];
+    }
+
+    /**
+     * Aggregate total firearm count and ammunition stock grouped by caliber.
+     *
+     * @return list<array{caliber: string, firearm_count: int, total_ammo: int, in_vault_count: int, on_duty_count: int}>
+     */
+    public function ammoSummaryByCaliber(int $roomId): array
+    {
+        $rows = LogFirearm::query()
+            ->where('room_id', $roomId)
+            ->get(['caliber', 'ammo_stock', 'status']);
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $caliber = trim((string) ($row->caliber ?: 'Lainnya'));
+            if (! isset($grouped[$caliber])) {
+                $grouped[$caliber] = [
+                    'caliber' => $caliber,
+                    'firearm_count' => 0,
+                    'total_ammo' => 0,
+                    'in_vault_count' => 0,
+                    'on_duty_count' => 0,
+                ];
+            }
+
+            $grouped[$caliber]['firearm_count']++;
+            $grouped[$caliber]['total_ammo'] += (int) $row->ammo_stock;
+            if ($row->status === 'di_gudang') {
+                $grouped[$caliber]['in_vault_count']++;
+            } elseif ($row->status === 'dipakai_piket') {
+                $grouped[$caliber]['on_duty_count']++;
+            }
+        }
+
+        uasort($grouped, static fn (array $a, array $b): int => $b['total_ammo'] <=> $a['total_ammo']);
+
+        return array_values($grouped);
+    }
+
+    /**
+     * Build SIMSA expiry, Harwat cleaning schedule, and caliber ammunition alerts for the Logistik dashboard.
+     *
+     * @return array{
+     *     expired_permits: Collection<int, LogFirearmPermit>,
+     *     expiring_permits: Collection<int, LogFirearmPermit>,
+     *     cleaning_due_count: int,
+     *     cleaning_due_firearms: Collection<int, LogFirearm>,
+     *     ammo_by_caliber: list<array{caliber: string, firearm_count: int, total_ammo: int, in_vault_count: int, on_duty_count: int}>
+     * }
+     */
+    public function logistikComplianceAlerts(int $roomId): array
+    {
+        $today = today()->toDateString();
+        $soon = today()->addDays(30)->toDateString();
+        $cleaningCutoff = now()->subDays(30);
+
+        $expiredPermits = LogFirearmPermit::query()
+            ->with('firearm:id,serial_number,firearm_type')
+            ->where('room_id', $roomId)
+            ->whereDate('expired_date', '<', $today)
+            ->orderBy('expired_date')
+            ->limit(10)
+            ->get();
+
+        $expiringPermits = LogFirearmPermit::query()
+            ->with('firearm:id,serial_number,firearm_type')
+            ->where('room_id', $roomId)
+            ->whereDate('expired_date', '>=', $today)
+            ->whereDate('expired_date', '<=', $soon)
+            ->orderBy('expired_date')
+            ->limit(10)
+            ->get();
+
+        $cleaningQuery = LogFirearm::query()
+            ->where('room_id', $roomId)
+            ->where(function (Builder $q) use ($cleaningCutoff): void {
+                $q->whereNull('last_cleaned_at')
+                    ->orWhere('last_cleaned_at', '<', $cleaningCutoff);
+            });
+
+        return [
+            'expired_permits' => $expiredPermits,
+            'expiring_permits' => $expiringPermits,
+            'cleaning_due_count' => (clone $cleaningQuery)->count(),
+            'cleaning_due_firearms' => (clone $cleaningQuery)->orderBy('last_cleaned_at')->limit(6)->get(),
+            'ammo_by_caliber' => $this->ammoSummaryByCaliber($roomId),
         ];
     }
 }

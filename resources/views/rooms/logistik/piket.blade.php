@@ -4,6 +4,12 @@
             <h2 class="text-base font-semibold text-slate-100">Catat Pengambilan Senpi Piket</h2>
             <p class="text-xs text-slate-400 mt-1">Hanya senpi berstatus <code class="text-emerald-400">di_gudang</code> dan kondisi baik yang dapat diserahkan.</p>
 
+            @if (session('simsa_warning'))
+                <div class="mt-3 p-3 rounded-lg bg-amber-950/60 border border-amber-400/40 text-xs text-amber-200">
+                    <strong>Peringatan SIMSA:</strong> {{ session('simsa_warning') }}
+                </div>
+            @endif
+
             <form method="POST" action="{{ route('rooms.logistik.piket.store') }}" class="mt-4 space-y-3.5">
                 @csrf
                 <div>
@@ -21,17 +27,23 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Pangkat</label>
-                        <input type="text" name="borrower_rank" value="{{ old('borrower_rank', 'Bripka') }}" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
+                        <input id="piket-rank" type="text" name="borrower_rank" value="{{ old('borrower_rank', 'Bripka') }}" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">NRP</label>
-                        <input type="text" name="borrower_nrp" value="{{ old('borrower_nrp') }}" required placeholder="89010123" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-sm text-slate-100">
+                        <input id="piket-nrp" type="text" name="borrower_nrp" value="{{ old('borrower_nrp') }}" required placeholder="89010123" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-sm text-slate-100">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Nama Personel Piket</label>
-                    <input type="text" name="borrower_name" value="{{ old('borrower_name') }}" required placeholder="Nama lengkap personel" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
+                    <input id="piket-name" type="text" name="borrower_name" list="piket-personnel-list" value="{{ old('borrower_name') }}" required placeholder="Ketik atau pilih personel SDM/Ops..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">
+                    <datalist id="piket-personnel-list">
+                        @foreach ($personnelSuggestions as $person)
+                            <option value="{{ $person['name'] }}">{{ trim($person['rank'].' '.$person['name'].($person['nrp'] ? ' (NRP '.$person['nrp'].')' : '')) }}</option>
+                        @endforeach
+                    </datalist>
+                    <div id="piket-simsa-hint" class="mt-1 text-[11px] text-slate-400 hidden"></div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
@@ -49,6 +61,11 @@
                     <label class="block text-xs font-medium text-slate-300 mb-1">Catatan Serah Terima</label>
                     <textarea name="notes" rows="2" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-100">{{ old('notes') }}</textarea>
                 </div>
+
+                <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                    <input type="checkbox" name="allow_expired_simsa" value="1" @checked(old('allow_expired_simsa')) class="rounded bg-slate-950 border-slate-700 text-amber-400">
+                    <span>Izinkan sementara bila SIMSA kedaluwarsa (darurat / perintah pimpinan)</span>
+                </label>
 
                 <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm transition cursor-pointer">
                     Catat Keluar Senpi Piket
@@ -87,8 +104,8 @@
                             <form method="POST" action="{{ route('rooms.logistik.piket.return', $active->id) }}" class="pt-2 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
                                 @csrf
                                 <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Amunisi Kembali</label>
-                                    <input type="number" name="ammo_returned" min="0" value="{{ $active->ammo_out }}" required class="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 font-mono text-xs text-slate-100">
+                                    <label class="block text-[11px] text-slate-400 mb-1">Amunisi Kembali (maks {{ $active->ammo_out }})</label>
+                                    <input type="number" name="ammo_returned" min="0" max="{{ $active->ammo_out }}" value="{{ $active->ammo_out }}" required class="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 font-mono text-xs text-slate-100">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] text-slate-400 mb-1">Kondisi Kembali</label>
@@ -99,8 +116,8 @@
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Keterangan</label>
-                                    <input type="text" name="notes" placeholder="Lengkap & aman" class="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-xs text-slate-100">
+                                    <label class="block text-[11px] text-slate-400 mb-1">Keterangan (wajib jika selisih)</label>
+                                    <input type="text" name="notes" placeholder="Lengkap & aman / alasan selisih" class="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-xs text-slate-100">
                                 </div>
                                 <button type="submit" class="py-1.5 px-3 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs transition cursor-pointer">
                                     Kembalikan ke Gudang
@@ -136,7 +153,14 @@
                                         <div class="text-slate-200">{{ $log->borrower_rank }} {{ $log->borrower_name }}</div>
                                         <div class="text-xs text-slate-400">{{ $log->duty_post }}</div>
                                     </td>
-                                    <td class="px-4 py-3 font-mono text-xs text-slate-300">{{ $log->ammo_out }} / {{ $log->ammo_returned ?? 0 }} btr</td>
+                                    <td class="px-4 py-3 font-mono text-xs text-slate-300">
+                                        {{ $log->ammo_out }} / {{ $log->ammo_returned ?? 0 }} btr
+                                        @if ($log->ammo_returned !== null && $log->ammo_returned < $log->ammo_out)
+                                            <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-400/40 text-[10px] text-rose-300">
+                                                Selisih -{{ $log->ammo_out - $log->ammo_returned }}
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3 font-mono text-xs text-emerald-400">{{ $log->returned_at?->format('d/m/Y H:i') }}</td>
                                     <td class="px-4 py-3 text-right">
                                         <form method="POST" action="{{ route('rooms.logistik.piket.destroy', $log->id) }}" onsubmit="return confirm('Hapus riwayat ini?')">
@@ -157,4 +181,54 @@
             </section>
         </div>
     </div>
+
+    <script>
+        (function initPiketAutocomplete() {
+            const suggestions = @json($personnelSuggestions);
+            const simsaMap = @json($simsaByNrp);
+            const nameInput = document.getElementById('piket-name');
+            const rankInput = document.getElementById('piket-rank');
+            const nrpInput = document.getElementById('piket-nrp');
+            const simsaHint = document.getElementById('piket-simsa-hint');
+
+            function updateSimsaHint() {
+                if (!nrpInput || !simsaHint) return;
+                const nrp = nrpInput.value.trim();
+                if (!nrp) {
+                    simsaHint.classList.add('hidden');
+                    return;
+                }
+                const info = simsaMap[nrp];
+                simsaHint.classList.remove('hidden');
+                if (!info) {
+                    simsaHint.className = 'mt-1 text-[11px] text-amber-300';
+                    simsaHint.textContent = 'Info SIMSA: belum ada surat izin tercatat untuk NRP ini.';
+                } else if (info.status === 'expired') {
+                    simsaHint.className = 'mt-1 text-[11px] text-rose-400 font-semibold';
+                    simsaHint.textContent = `SIMSA ${info.permit_number} KEDALUWARSA (${info.expired_date})!`;
+                } else if (info.status === 'expiring_soon') {
+                    simsaHint.className = 'mt-1 text-[11px] text-amber-300';
+                    simsaHint.textContent = `SIMSA ${info.permit_number} segera habis (${info.expired_date}).`;
+                } else {
+                    simsaHint.className = 'mt-1 text-[11px] text-emerald-400';
+                    simsaHint.textContent = `SIMSA ${info.permit_number} aktif s.d. ${info.expired_date}.`;
+                }
+            }
+
+            if (nameInput) {
+                nameInput.addEventListener('change', () => {
+                    const match = suggestions.find((p) => p.name.toLowerCase() === nameInput.value.trim().toLowerCase());
+                    if (match) {
+                        if (rankInput && match.rank) rankInput.value = match.rank;
+                        if (nrpInput && match.nrp) nrpInput.value = match.nrp;
+                        updateSimsaHint();
+                    }
+                });
+            }
+            if (nrpInput) {
+                nrpInput.addEventListener('input', updateSimsaHint);
+            }
+            updateSimsaHint();
+        })();
+    </script>
 </x-room-layout>
