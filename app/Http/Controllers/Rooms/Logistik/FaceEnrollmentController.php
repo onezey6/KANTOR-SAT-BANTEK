@@ -25,6 +25,7 @@ class FaceEnrollmentController extends Controller
         $room = $this->resolveRoom($request, 'logistik');
 
         $users = User::query()
+            ->commandUsers()
             ->where('is_active', true)
             ->orderBy('name')
             ->get();

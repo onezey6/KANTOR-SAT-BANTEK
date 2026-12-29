@@ -28,7 +28,7 @@ class SuperAdminPortalController extends Controller
             'active_rooms' => Room::query()->where('is_active', true)->count(),
             'total_documents' => Document::query()->count(),
             'ongoing_activities' => RoomActivity::query()->where('status', 'ongoing')->count(),
-            'active_users' => User::query()->where('is_active', true)->count(),
+            'active_users' => User::query()->commandUsers()->where('is_active', true)->count(),
         ];
 
         $recentLogs = ActivityLog::query()

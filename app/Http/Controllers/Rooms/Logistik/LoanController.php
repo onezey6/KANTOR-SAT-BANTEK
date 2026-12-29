@@ -85,7 +85,7 @@ class LoanController extends Controller
             ->get();
 
         $borrowers = $user->hasLogistikRole(LogistikRole::Admin, LogistikRole::PetugasGudang)
-            ? User::query()->where('is_active', true)->orderBy('name')->get()
+            ? User::query()->commandUsers()->where('is_active', true)->orderBy('name')->get()
             : collect([$user]);
 
         return view('rooms.logistik.loans.create', [

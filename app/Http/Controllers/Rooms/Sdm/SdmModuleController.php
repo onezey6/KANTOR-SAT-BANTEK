@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Rooms\Sdm;
 use App\Http\Controllers\Concerns\ResolvesCurrentRoom;
 use App\Http\Controllers\Controller;
 use App\Models\Sdm\SdmPersonnel;
+use App\Services\SdmModuleAccountSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -99,7 +100,7 @@ class SdmModuleController extends Controller
         $nextOrder = ((int) SdmPersonnel::query()->where('room_id', $room->id)->max('sort_order')) + 1;
         $pos = trim($validated['position']);
 
-        SdmPersonnel::query()->create([
+        $personnel = SdmPersonnel::query()->create([
             'room_id' => $room->id,
             'sort_order' => $nextOrder,
             'name' => trim($validated['name']),
@@ -110,7 +111,9 @@ class SdmModuleController extends Controller
             'tmt_jabatan' => $validated['tmt_jabatan'] ?? now('Asia/Jakarta')->toDateString(),
         ]);
 
-        return back()->with('status', 'Data personel berhasil ditambahkan ke Ruang SDM.');
+        app(SdmModuleAccountSyncService::class)->syncPersonnel($personnel);
+
+        return back()->with('status', 'Data personel berhasil ditambahkan ke Ruang SDM dan akun login modul otomatis dibuat.');
     }
 
     public function destroyPersonnel(Request $request, SdmPersonnel $personnel): RedirectResponse
@@ -118,9 +121,11 @@ class SdmModuleController extends Controller
         $room = $this->resolveRoom($request, 'sdm');
         $this->assertRoomOwnership($room, $personnel);
 
+        app(SdmModuleAccountSyncService::class)->deactivateForPersonnel($personnel);
+
         $personnel->delete();
 
-        return back()->with('status', "Data personel {$personnel->name} berhasil dihapus.");
+        return back()->with('status', "Data personel {$personnel->name} berhasil dihapus dan akun modul terkait dinonaktifkan.");
     }
 
     public function exportCsv(Request $request): StreamedResponse

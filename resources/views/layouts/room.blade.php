@@ -111,6 +111,24 @@
                             </a>
                         </li>
                     @endforeach
+                    <li>
+                        <a
+                            href="{{ route('modules.index') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ request()->routeIs('modules.*') ? 'bg-slate-950/90 text-yellow-400 border-l-2 border-yellow-400 shadow-sm' : 'text-slate-300 hover:bg-slate-800/70 hover:text-slate-100' }}"
+                        >
+                            <x-room-icon name="book-open" class="w-4 h-4 shrink-0" />
+                            <span>Modul Pembelajaran</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="{{ route('home') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-yellow-300 transition"
+                        >
+                            <x-room-icon name="building" class="w-4 h-4 shrink-0" />
+                            <span>Profil Satuan Bantek</span>
+                        </a>
+                    </li>
                 </ul>
             </div>
 

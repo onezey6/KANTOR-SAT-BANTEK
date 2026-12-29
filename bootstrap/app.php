@@ -30,7 +30,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'logistik.role' => EnsureLogistikRole::class,
         ]);
 
-        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectGuestsTo(static function (Request $request): string {
+            if ($request->is('modul') || $request->is('modul/*')) {
+                return route('modules.login');
+            }
+
+            return route('login');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -30,6 +30,7 @@ class LocationController extends Controller
             ->paginate(15);
 
         $users = User::query()
+            ->commandUsers()
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name', 'rank_name', 'username']);

@@ -41,17 +41,30 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse|JsonResponse
     {
         $credentials = $request->validate([
-            'username' => ['required', 'string', 'max:60'],
+            'username' => ['required', 'string', 'max:160'],
             'password' => ['required', 'string'],
         ]);
 
-        $throttleKey = Str::transliterate(Str::lower($credentials['username']).'|'.$request->ip());
+        $normalizedUsername = preg_replace('/\s+/', ' ', trim($credentials['username'])) ?? trim($credentials['username']);
+        $throttleKey = Str::transliterate(Str::lower($normalizedUsername)).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
 
             throw ValidationException::withMessages([
                 'username' => sprintf('Terlalu banyak percobaan login. Silakan coba lagi dalam %d detik.', $seconds),
+            ]);
+        }
+
+        /** @var User|null $moduleAccount */
+        $moduleAccount = User::query()
+            ->whereRaw('LOWER(TRIM(username)) = ?', [mb_strtolower($normalizedUsername)])
+            ->where('role', User::ROLE_MODUL)
+            ->first();
+
+        if ($moduleAccount !== null) {
+            throw ValidationException::withMessages([
+                'username' => 'Akun ini adalah akun khusus Menu Modul Pembelajaran. Silakan masuk melalui halaman Login Khusus Modul.',
             ]);
         }
 
@@ -72,6 +85,17 @@ class AuthController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
+
+        if ($user->isModuleOnly()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'username' => 'Akun ini adalah akun khusus Menu Modul Pembelajaran. Silakan masuk melalui halaman Login Khusus Modul.',
+            ]);
+        }
+
         $user->load('room');
 
         if (! $user->isSuperAdmin() && ($user->room === null || ! $user->room->is_active)) {
@@ -95,7 +119,7 @@ class AuthController extends Controller
             user: $user,
         );
 
-        $redirectResponse = $this->redirectAuthenticatedUser($user);
+        $redirectResponse = $this->resolvePostLoginRedirect($request, $user);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -112,6 +136,7 @@ class AuthController extends Controller
     {
         /** @var User|null $user */
         $user = $request->user();
+        $wasModuleOnly = $user?->isModuleOnly() ?? false;
 
         if ($user !== null) {
             AuditLogger::log(
@@ -128,6 +153,12 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        if ($wasModuleOnly) {
+            return redirect()
+                ->route('modules.login')
+                ->with('status', 'Anda telah keluar dari sesi Menu Modul Pembelajaran.');
+        }
+
         return redirect()->route('login');
     }
 
@@ -139,7 +170,7 @@ class AuthController extends Controller
             return redirect()->route('login');
         }
 
-        $redirectResponse = $this->redirectAuthenticatedUser($user);
+        $redirectResponse = $this->resolvePostLoginRedirect($request, $user);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -152,8 +183,26 @@ class AuthController extends Controller
         return $redirectResponse;
     }
 
+    private function resolvePostLoginRedirect(Request $request, User $user): RedirectResponse
+    {
+        $intended = $request->session()->pull('url.intended');
+
+        if (is_string($intended) && $intended !== '') {
+            $path = (string) parse_url($intended, PHP_URL_PATH);
+            if ($path === '/modul' || Str::startsWith($path, '/modul/')) {
+                return redirect()->to($intended);
+            }
+        }
+
+        return $this->redirectAuthenticatedUser($user);
+    }
+
     private function redirectAuthenticatedUser(User $user): RedirectResponse
     {
+        if ($user->isModuleOnly()) {
+            return redirect()->route('modules.index');
+        }
+
         if ($user->isSuperAdmin()) {
             return redirect()->route('super-admin.portal');
         }

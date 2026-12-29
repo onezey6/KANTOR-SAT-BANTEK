@@ -1,0 +1,428 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\LearningModule;
+use App\Models\Room;
+use App\Models\Sdm\SdmPersonnel;
+use App\Models\User;
+use App\Services\SdmModuleAccountSyncService;
+use Database\Seeders\RoomAndUserSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class UnitProfileAndLearningModuleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+        $this->seed(RoomAndUserSeeder::class);
+    }
+
+    public function test_public_profile_portal_shows_official_overview_and_hides_room_only_modules_from_guests(): void
+    {
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+        /** @var Room $logistikRoom */
+        $logistikRoom = Room::query()->where('slug', 'logistik')->firstOrFail();
+
+        Storage::disk('local')->put('learning-modules/umum.pdf', '%PDF-1.4 Materi Umum Bantek');
+        Storage::disk('local')->put('learning-modules/khusus.pdf', '%PDF-1.4 Materi Khusus Logistik');
+
+        LearningModule::query()->create([
+            'room_id' => null,
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Materi Dasar Satuan Bantek',
+            'slug' => 'materi-dasar-satuan-bantek',
+            'category' => 'Teknis Bantek',
+            'summary' => 'Ringkasan dasar satuan.',
+            'file_path' => 'learning-modules/umum.pdf',
+            'original_name' => 'umum.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        LearningModule::query()->create([
+            'room_id' => $logistikRoom->id,
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Prosedur Internal Khusus Logistik',
+            'slug' => 'prosedur-internal-khusus-logistik',
+            'category' => 'Senpi & Logistik',
+            'summary' => 'Hanya untuk ruang logistik.',
+            'file_path' => 'learning-modules/khusus.pdf',
+            'original_name' => 'khusus.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'visibility' => LearningModule::VISIBILITY_ROOM_ONLY,
+            'is_published' => true,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('SATUAN BANTUAN TEKNIS')
+            ->assertSee('Kombes Pol. Imam Suhadi, S.I.K.')
+            ->assertSee('assets/images/dansatbantek.jpg')
+            ->assertSee('assets/images/tunggul-satbantek.jpg')
+            ->assertSee('assets/images/tunggul-den-bantis.jpg')
+            ->assertSee('assets/images/tunggul-den-bang.jpg')
+            ->assertSee('SATYA - ACITYA - LOKATARA')
+            ->assertSee('TANGGAP - TANGGUH - TRENGGINAS')
+            ->assertSee('CEPAT - TERAMPIL - CENDIKIA')
+            ->assertSee('Den Bantis')
+            ->assertSee('Den Bang')
+            ->assertSee('Pasal 705')
+            ->assertSee('Pasal 706')
+            ->assertSee('Visi Satuan Bantek Pasgegana')
+            ->assertSee('Misi Satuan Bantek Pasgegana')
+            ->assertSee('https://www.instagram.com/satbantek_pasgegana')
+            ->assertSee('https://www.tiktok.com/@satbantek_pasgegana')
+            ->assertSee('https://x.com/SatbantekPasgegana')
+            ->assertSee('https://www.threads.com/@satbantek_pasgegana')
+            ->assertSee('https://whatsapp.com/channel/0029Vb7iy3W4dTnDXR6kUl1g')
+            ->assertSee('https://maps.app.goo.gl/JGFkPEpPwge3ukc57')
+            ->assertSee('Materi Dasar Satuan Bantek')
+            ->assertSee('Login untuk Baca &amp; Unduh', false)
+            ->assertDontSee('Prosedur Internal Khusus Logistik');
+    }
+
+    public function test_guest_must_login_to_view_preview_or_download_learning_modules_and_returns_to_module_after_login(): void
+    {
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+        Storage::disk('local')->put('learning-modules/sop-bantek.pdf', '%PDF-1.4 SOP Bantek');
+
+        $module = LearningModule::query()->create([
+            'room_id' => null,
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'SOP Bantuan Teknis Lapangan',
+            'slug' => 'sop-bantuan-teknis-lapangan',
+            'category' => 'SOP & Prosedur',
+            'summary' => 'Ringkasan SOP lapangan.',
+            'file_path' => 'learning-modules/sop-bantek.pdf',
+            'original_name' => 'sop-bantek.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 512,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        $this->get(route('modules.index'))->assertRedirect(route('modules.login'));
+        $this->get(route('modules.preview', $module))->assertRedirect(route('modules.login'));
+        $this->get(route('modules.download', $module))->assertRedirect(route('modules.login'));
+        $this->get(route('modules.manage'))->assertRedirect(route('modules.login'));
+
+        // Guest clicks module detail -> redirected to /modul/login -> after login redirected back to that module
+        $this->get(route('modules.show', $module))->assertRedirect(route('modules.login'));
+
+        $this->post(route('modules.login.attempt'), [
+            'username' => 'admin_logistik',
+            'password' => 'password123',
+        ])->assertRedirect(route('modules.show', $module));
+    }
+
+    public function test_authenticated_personnel_can_read_and_download_module_with_audit_and_room_isolation(): void
+    {
+        /** @var User $adminLogistik */
+        $adminLogistik = User::query()->where('username', 'admin_logistik')->firstOrFail();
+        /** @var User $adminProvost */
+        $adminProvost = User::query()->where('username', 'admin_provost')->firstOrFail();
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+        /** @var Room $logistikRoom */
+        $logistikRoom = Room::query()->where('slug', 'logistik')->firstOrFail();
+
+        Storage::disk('local')->put('learning-modules/publik-personel.pdf', '%PDF-1.4 Materi Semua Personel');
+        Storage::disk('local')->put('learning-modules/logistik-only.pdf', '%PDF-1.4 Materi Khusus Logistik');
+
+        $allModule = LearningModule::query()->create([
+            'room_id' => null,
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Panduan Umum Gegana',
+            'slug' => 'panduan-umum-gegana',
+            'category' => 'Teknis Bantek',
+            'file_path' => 'learning-modules/publik-personel.pdf',
+            'original_name' => 'panduan-umum-gegana.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        $logistikOnly = LearningModule::query()->create([
+            'room_id' => $logistikRoom->id,
+            'uploaded_by' => $adminLogistik->id,
+            'title' => 'SOP Internal Gudang Logistik',
+            'slug' => 'sop-internal-gudang-logistik',
+            'category' => 'Senpi & Logistik',
+            'file_path' => 'learning-modules/logistik-only.pdf',
+            'original_name' => 'sop-internal-gudang-logistik.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'visibility' => LearningModule::VISIBILITY_ROOM_ONLY,
+            'is_published' => true,
+        ]);
+
+        // Provost can view & download all_personnel module
+        $this->actingAs($adminProvost)
+            ->get(route('modules.show', $allModule))
+            ->assertOk()
+            ->assertSee('Panduan Umum Gegana');
+
+        $this->actingAs($adminProvost)
+            ->get(route('modules.download', $allModule))
+            ->assertOk()
+            ->assertDownload('panduan-umum-gegana.pdf');
+
+        $this->assertSame(1, $allModule->fresh()->download_count);
+        $this->assertDatabaseHas('learning_module_downloads', [
+            'learning_module_id' => $allModule->id,
+            'user_id' => $adminProvost->id,
+        ]);
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'download_learning_module',
+            'table_name' => 'learning_modules',
+            'record_id' => $allModule->id,
+        ]);
+
+        // Anti-IDOR: Provost cannot view, preview, or download Logistik room_only module
+        $this->actingAs($adminProvost)->get(route('modules.show', $logistikOnly))->assertForbidden();
+        $this->actingAs($adminProvost)->get(route('modules.preview', $logistikOnly))->assertForbidden();
+        $this->actingAs($adminProvost)->get(route('modules.download', $logistikOnly))->assertForbidden();
+
+        // Logistik Admin & Super Admin CAN download Logistik room_only module
+        $this->actingAs($adminLogistik)->get(route('modules.download', $logistikOnly))->assertOk();
+        $this->actingAs($superAdmin)->get(route('modules.download', $logistikOnly))->assertOk();
+    }
+
+    public function test_superadmin_and_room_admin_can_manage_modules_while_staf_is_forbidden(): void
+    {
+        /** @var Room $opsRoom */
+        $opsRoom = Room::query()->where('slug', 'ops')->firstOrFail();
+        /** @var User $adminOps */
+        $adminOps = User::query()->where('username', 'admin_ops')->firstOrFail();
+
+        $stafOps = User::query()->create([
+            'room_id' => $opsRoom->id,
+            'name' => 'Bripda Staf Ops',
+            'username' => 'staf_ops_test',
+            'email' => 'staf.ops.modul@komando.internal',
+            'password' => Hash::make('password123'),
+            'role' => User::ROLE_STAF,
+            'is_active' => true,
+        ]);
+
+        $pdfFile = UploadedFile::fake()->create('materi-ops.pdf', 120, 'application/pdf');
+
+        // Staf is forbidden from manage & store
+        $this->actingAs($stafOps)->get(route('modules.manage'))->assertForbidden();
+        $this->actingAs($stafOps)->post(route('modules.store'), [
+            'title' => 'Coba Upload Staf',
+            'category' => 'Operasional',
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'file' => $pdfFile,
+        ])->assertForbidden();
+
+        // Room Admin can upload & delete own room module
+        $this->actingAs($adminOps)
+            ->post(route('modules.store'), [
+                'title' => 'Modul Posko Taktis Ops',
+                'category' => 'Operasional',
+                'summary' => 'Panduan posko siaga 24 jam.',
+                'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+                'file' => UploadedFile::fake()->create('posko-taktis.pdf', 250, 'application/pdf'),
+            ])
+            ->assertRedirect(route('modules.manage'));
+
+        /** @var LearningModule $created */
+        $created = LearningModule::query()->where('title', 'Modul Posko Taktis Ops')->firstOrFail();
+        $this->assertSame($opsRoom->id, $created->room_id);
+        Storage::disk('local')->assertExists($created->file_path);
+
+        // Staf can still read & download all_personnel module uploaded by admin
+        $this->actingAs($stafOps)
+            ->get(route('modules.download', $created))
+            ->assertOk()
+            ->assertDownload('posko-taktis.pdf');
+
+        // Admin Ops can soft-delete the module
+        $this->actingAs($adminOps)
+            ->delete(route('modules.destroy', $created))
+            ->assertRedirect(route('modules.manage'));
+
+        $this->assertSoftDeleted('learning_modules', ['id' => $created->id]);
+    }
+
+    public function test_sdm_personnel_module_account_can_only_login_and_download_in_module_menu_and_is_blocked_everywhere_else(): void
+    {
+        /** @var Room $sdmRoom */
+        $sdmRoom = Room::query()->where('slug', 'sdm')->firstOrFail();
+        /** @var Room $logistikRoom */
+        $logistikRoom = Room::query()->where('slug', 'logistik')->firstOrFail();
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+
+        $personnel = SdmPersonnel::query()->create([
+            'room_id' => $sdmRoom->id,
+            'sort_order' => 1,
+            'name' => 'IMAM SUHADI, S.I.K.',
+            'rank' => 'KOMBES POL',
+            'nrp' => '75030459',
+            'position' => 'DANSATBANTEK PASGEGANA KORBRIMOB POLRI',
+            'base_position' => 'DANSATBANTEK PASGEGANA KORBRIMOB POLRI',
+        ]);
+
+        $summary = app(SdmModuleAccountSyncService::class)->syncAll();
+        $this->assertSame(1, $summary['created']);
+
+        /** @var User $moduleUser */
+        $moduleUser = User::query()->where('sdm_personnel_id', $personnel->id)->firstOrFail();
+        $this->assertSame(User::ROLE_MODUL, $moduleUser->role);
+        $this->assertSame('IMAM SUHADI, S.I.K.', $moduleUser->username);
+        $this->assertNull($moduleUser->room_id);
+
+        Storage::disk('local')->put('learning-modules/materi-sdm.pdf', '%PDF-1.4 Materi Umum');
+        Storage::disk('local')->put('learning-modules/rahasia-logistik.pdf', '%PDF-1.4 Rahasia Logistik');
+
+        $publicModule = LearningModule::query()->create([
+            'room_id' => null,
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Modul Umum Personel Bantek',
+            'slug' => 'modul-umum-personel-bantek',
+            'category' => 'Teknis Bantek',
+            'file_path' => 'learning-modules/materi-sdm.pdf',
+            'original_name' => 'materi-sdm.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        $roomOnlyModule = LearningModule::query()->create([
+            'room_id' => $logistikRoom->id,
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Modul Rahasia Gudang',
+            'slug' => 'modul-rahasia-gudang',
+            'category' => 'Senpi & Logistik',
+            'file_path' => 'learning-modules/rahasia-logistik.pdf',
+            'original_name' => 'rahasia-logistik.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'visibility' => LearningModule::VISIBILITY_ROOM_ONLY,
+            'is_published' => true,
+        ]);
+
+        // 1. Module-only account CANNOT log in on the main room login (/login)
+        $this->from('/login')
+            ->post('/login', [
+                'username' => 'IMAM SUHADI, S.I.K.',
+                'password' => '75030459',
+            ])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('username');
+        $this->assertGuest();
+
+        // 2. Module-only account CAN log in at /modul/login using full name (case-insensitive) + NRP
+        $this->post(route('modules.login.attempt'), [
+            'username' => 'imam suhadi, s.i.k.',
+            'password' => '75030459',
+        ])->assertRedirect(route('modules.index'));
+        $this->assertAuthenticatedAs($moduleUser);
+
+        // 3. Can browse, preview, and download published all_personnel modules
+        $this->get(route('modules.index'))->assertOk()->assertSee('AKUN KHUSUS MODUL');
+        $this->get(route('modules.show', $publicModule))->assertOk()->assertSee('Modul Umum Personel Bantek');
+        $this->get(route('modules.preview', $publicModule))->assertOk();
+        $this->get(route('modules.download', $publicModule))
+            ->assertOk()
+            ->assertDownload('materi-sdm.pdf');
+
+        // 4. Strictly blocked (403) from Super Admin, all rooms, room-only modules, and module management
+        $this->get('/super-admin/portal')->assertForbidden();
+        $this->get('/super-admin/users')->assertForbidden();
+        $this->get('/ruang/logistik')->assertForbidden();
+        $this->get('/ruang/sdm')->assertForbidden();
+        $this->get('/ruang/sdm/modul/personel-ukp')->assertForbidden();
+        $this->get('/ruang/ops')->assertForbidden();
+        $this->get('/ruang/provost')->assertForbidden();
+        $this->get('/ruang/perencanaan')->assertForbidden();
+        $this->get('/ruang/yanma')->assertForbidden();
+        $this->get('/ruang/pid/dokumentasi')->assertForbidden();
+        $this->get(route('modules.manage'))->assertForbidden();
+        $this->post(route('modules.store'), [
+            'title' => 'Coba Upload Modul',
+            'category' => 'Teknis Bantek',
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'file' => UploadedFile::fake()->create('test.pdf', 50, 'application/pdf'),
+        ])->assertForbidden();
+        $this->get(route('modules.show', $roomOnlyModule))->assertForbidden();
+        $this->get(route('modules.download', $roomOnlyModule))->assertForbidden();
+
+        // 5. Logout redirects cleanly to /modul/login
+        $this->post('/logout')->assertRedirect(route('modules.login'));
+        $this->assertGuest();
+
+        // 6. Super Admin can download the shareable SDM module accounts PDF
+        $this->actingAs($superAdmin)
+            ->get(route('super-admin.users.module-pdf'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_adding_and_deleting_sdm_personnel_automatically_syncs_and_deactivates_module_account(): void
+    {
+        /** @var User $adminSdm */
+        $adminSdm = User::query()->where('username', 'admin_sdm')->firstOrFail();
+
+        $this->actingAs($adminSdm)
+            ->post(route('rooms.sdm.personnel.store'), [
+                'name' => 'BUDI SANTOSO, S.H.',
+                'rank' => 'BRIPKA',
+                'nrp' => '91020304',
+                'position' => 'BA SATBANTEK',
+            ])
+            ->assertRedirect();
+
+        /** @var SdmPersonnel $personnel */
+        $personnel = SdmPersonnel::query()->where('nrp', '91020304')->firstOrFail();
+        /** @var User $moduleAccount */
+        $moduleAccount = User::query()->where('sdm_personnel_id', $personnel->id)->firstOrFail();
+
+        $this->assertSame('BUDI SANTOSO, S.H.', $moduleAccount->username);
+        $this->assertSame(User::ROLE_MODUL, $moduleAccount->role);
+        $this->assertTrue($moduleAccount->is_active);
+
+        // New personnel can immediately login on /modul/login
+        auth()->logout();
+        $this->post(route('modules.login.attempt'), [
+            'username' => 'BUDI SANTOSO, S.H.',
+            'password' => '91020304',
+        ])->assertRedirect(route('modules.index'));
+
+        // Deleting personnel in SDM deactivates the module account
+        $this->actingAs($adminSdm)
+            ->delete(route('rooms.sdm.personnel.destroy', $personnel))
+            ->assertRedirect();
+
+        $this->assertFalse($moduleAccount->fresh()->is_active);
+
+        auth()->logout();
+        $this->from(route('modules.login'))
+            ->post(route('modules.login.attempt'), [
+                'username' => 'BUDI SANTOSO, S.H.',
+                'password' => '91020304',
+            ])
+            ->assertRedirect(route('modules.login'))
+            ->assertSessionHasErrors('username');
+    }
+}

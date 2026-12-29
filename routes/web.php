@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\LearningModuleController;
+use App\Http\Controllers\ModuleAuthController;
 use App\Http\Controllers\RoomActivityController;
 use App\Http\Controllers\RoomDashboardController;
 use App\Http\Controllers\RoomImportController;
@@ -56,12 +58,29 @@ use App\Http\Controllers\Rooms\Yanma\ProtocolEventController;
 use App\Http\Controllers\Rooms\Yanma\VehicleController;
 use App\Http\Controllers\SuperAdminPortalController;
 use App\Http\Controllers\SuperAdminUserController;
+use App\Http\Controllers\UnitProfileController;
 use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/verifikasi/{code}', [VerificationController::class, 'show'])->name('verification.show');
 
-Route::get('/', [AuthController::class, 'homeRedirect'])->name('home');
+Route::get('/', [UnitProfileController::class, 'index'])->name('home');
+
+Route::middleware('guest')->prefix('modul')->name('modules.')->group(function (): void {
+    Route::get('/login', [ModuleAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [ModuleAuthController::class, 'login'])->name('login.attempt');
+});
+
+Route::middleware('auth')->prefix('modul')->name('modules.')->group(function (): void {
+    Route::get('/', [LearningModuleController::class, 'index'])->name('index');
+    Route::get('/kelola', [LearningModuleController::class, 'manage'])->name('manage');
+    Route::post('/', [LearningModuleController::class, 'store'])->name('store');
+    Route::get('/{learningModule:slug}', [LearningModuleController::class, 'show'])->name('show');
+    Route::get('/{learningModule:slug}/preview', [LearningModuleController::class, 'preview'])->name('preview');
+    Route::get('/{learningModule:slug}/unduh', [LearningModuleController::class, 'download'])->name('download');
+    Route::put('/{learningModule:slug}', [LearningModuleController::class, 'update'])->name('update');
+    Route::delete('/{learningModule:slug}', [LearningModuleController::class, 'destroy'])->name('destroy');
+});
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -79,6 +98,8 @@ Route::prefix('super-admin')
         Route::get('/portal', [SuperAdminPortalController::class, 'index'])->name('portal');
         Route::get('/users', [SuperAdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/pdf', [SuperAdminUserController::class, 'exportPdf'])->name('users.pdf');
+        Route::get('/users/modul-pdf', [SuperAdminUserController::class, 'exportModulePdf'])->name('users.module-pdf');
+        Route::post('/users/sync-sdm-modul', [SuperAdminUserController::class, 'syncSdmModuleAccounts'])->name('users.sync-sdm-modul');
         Route::post('/users', [SuperAdminUserController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [SuperAdminUserController::class, 'edit'])->whereNumber('user')->name('users.edit');
         Route::put('/users/{user}', [SuperAdminUserController::class, 'update'])->whereNumber('user')->name('users.update');

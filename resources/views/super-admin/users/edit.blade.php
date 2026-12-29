@@ -65,6 +65,7 @@
                     <select name="role" id="edit-role" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100">
                         <option value="admin_ruang" @selected(old('role', $targetUser->role) === 'admin_ruang')>Admin Ruangan</option>
                         <option value="staf" @selected(old('role', $targetUser->role) === 'staf')>Staf Ruangan</option>
+                        <option value="modul" @selected(old('role', $targetUser->role) === 'modul')>Khusus Modul (SDM)</option>
                         <option value="super_admin" @selected(old('role', $targetUser->role) === 'super_admin')>Super Admin</option>
                     </select>
                 </div>
@@ -92,11 +93,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Pangkat</label>
-                    <input type="text" name="rank" value="{{ old('rank', $targetUser->rank) }}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100">
+                    <input type="text" name="rank" value="{{ old('rank', $targetUser->rank_name) }}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">NRP</label>
-                    <input type="text" name="nrp" value="{{ old('nrp', $targetUser->nrp) }}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-sm text-slate-100">
+                    <input type="text" name="nrp" value="{{ old('nrp', $targetUser->nip) }}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-sm text-slate-100">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Unit / Subbag</label>
@@ -123,11 +124,11 @@
             const logWrap = document.getElementById('edit-logistik-role-wrap');
 
             function syncFields() {
-                const isSuper = roleSel.value === 'super_admin';
-                roomSel.disabled = isSuper;
-                if (isSuper) roomSel.value = '';
+                const noRoom = roleSel.value === 'super_admin' || roleSel.value === 'modul';
+                roomSel.disabled = noRoom;
+                if (noRoom) roomSel.value = '';
                 const opt = roomSel.options[roomSel.selectedIndex];
-                const isLogistik = !isSuper && opt && opt.dataset.slug === 'logistik';
+                const isLogistik = !noRoom && opt && opt.dataset.slug === 'logistik';
                 logWrap.classList.toggle('hidden', !isLogistik);
             }
             roleSel.addEventListener('change', syncFields);

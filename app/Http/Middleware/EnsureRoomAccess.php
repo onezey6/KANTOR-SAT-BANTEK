@@ -23,6 +23,12 @@ class EnsureRoomAccess
 
         abort_if($user === null || ! $user->is_active, 403, 'Akses Ditolak: Akun tidak aktif atau belum terautentikasi.');
 
+        abort_if(
+            $user->isModuleOnly(),
+            403,
+            'Akses Ditolak: Akun khusus Menu Modul tidak diperbolehkan mengakses ruangan operasional.'
+        );
+
         $routeRoom = $request->route('room');
         $room = null;
 

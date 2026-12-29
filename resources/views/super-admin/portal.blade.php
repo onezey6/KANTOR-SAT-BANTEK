@@ -26,7 +26,13 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-3 sm:gap-4">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="{{ route('home') }}" class="hidden md:inline-flex px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 whitespace-nowrap transition">
+                    Profil Satuan
+                </a>
+                <a href="{{ route('modules.manage') }}" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-emerald-300 whitespace-nowrap transition">
+                    Kelola Modul
+                </a>
                 <a href="{{ route('super-admin.users.index') }}" class="px-3.5 py-2 rounded-xl sal-btn-gradient text-xs font-bold whitespace-nowrap">
                     Kelola User
                 </a>

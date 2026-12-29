@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Enums\Logistik\LogistikRole;
 use App\Models\Logistik\LogLocation;
+use App\Models\Sdm\SdmPersonnel;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,11 +26,14 @@ class User extends Authenticatable
 
     public const ROLE_STAF = 'staf';
 
+    public const ROLE_MODUL = 'modul';
+
     /**
      * @var list<string>
      */
     protected $fillable = [
         'room_id',
+        'sdm_personnel_id',
         'name',
         'username',
         'email',
@@ -76,8 +81,28 @@ class User extends Authenticatable
         return $this->role === self::ROLE_SUPER_ADMIN;
     }
 
+    public function isModuleOnly(): bool
+    {
+        return $this->role === self::ROLE_MODUL;
+    }
+
+    /**
+     * Exclude module-only SDM accounts from internal room operational queries.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeCommandUsers(Builder $query): Builder
+    {
+        return $query->where('role', '!=', self::ROLE_MODUL);
+    }
+
     public function canAccessRoom(Room $room): bool
     {
+        if ($this->isModuleOnly()) {
+            return false;
+        }
+
         if ($this->isSuperAdmin()) {
             return true;
         }
@@ -90,6 +115,10 @@ class User extends Authenticatable
      */
     public function effectiveLogistikRole(): ?LogistikRole
     {
+        if ($this->isModuleOnly()) {
+            return null;
+        }
+
         if ($this->isSuperAdmin()) {
             return LogistikRole::Admin;
         }
@@ -138,6 +167,14 @@ class User extends Authenticatable
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    /**
+     * @return BelongsTo<SdmPersonnel, $this>
+     */
+    public function sdmPersonnel(): BelongsTo
+    {
+        return $this->belongsTo(SdmPersonnel::class, 'sdm_personnel_id');
     }
 
     /**

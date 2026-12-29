@@ -552,8 +552,23 @@
                     </button>
                 </form>
 
-                <!-- Catatan Kaki (Footer Card) -->
-                <div class="mt-5 pt-4 border-t border-amber-400/15 text-[11px] text-slate-400/90 text-center leading-relaxed">
+                <!-- Tautan Login Khusus Modul & Kembali ke Portal Profil -->
+                <div class="mt-4 pt-3.5 border-t border-emerald-500/20 space-y-2.5 text-center">
+                    <a
+                        href="{{ route('modules.login') }}"
+                        class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/35 text-xs font-bold text-amber-300 transition"
+                    >
+                        <span>Login Khusus Menu Modul (Nama Lengkap &amp; NRP SDM)</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <div>
+                        <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300/90 hover:text-yellow-300 transition">
+                            <span aria-hidden="true">&larr;</span>
+                            <span>Kembali ke Portal Profil Satuan Bantek</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="mt-3 pt-4 border-t border-amber-400/15 text-[11px] text-slate-400/90 text-center leading-relaxed">
                     Seluruh aktivitas autentikasi, akses berkas privat, dan perubahan data tercatat otomatis beserta alamat IP pada log audit komando.
                 </div>
             </div>

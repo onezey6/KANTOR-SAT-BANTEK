@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             LogistikWeaponSeeder::class,
             OpsNominatifSeeder::class,
             SdmPersonnelSeeder::class,
+            SdmModuleAccountSeeder::class,
+            LearningModuleSeeder::class,
         ]);
     }
 }

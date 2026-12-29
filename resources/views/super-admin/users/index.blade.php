@@ -23,8 +23,17 @@
             </div>
 
             <div class="flex items-center gap-3">
+                <form method="POST" action="{{ route('super-admin.users.sync-sdm-modul') }}">
+                    @csrf
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-emerald-300 whitespace-nowrap cursor-pointer">
+                        ↻ Sinkron Akun Modul SDM ({{ $moduleAccountsCount }})
+                    </button>
+                </form>
+                <a href="{{ route('super-admin.users.module-pdf') }}" class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-xs font-bold text-cyan-300 whitespace-nowrap">
+                    ⬇ PDF Akun Modul (SDM)
+                </a>
                 <a href="{{ route('super-admin.users.pdf') }}" class="px-3.5 py-2 rounded-xl sal-btn-gradient text-xs font-bold whitespace-nowrap">
-                    ⬇ Download PDF Akun
+                    ⬇ PDF Akun Ruangan
                 </a>
                 <a href="{{ route('super-admin.portal') }}" class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-yellow-400/30 text-xs font-semibold text-yellow-300 hover:bg-yellow-400/15 transition">
                     &larr; Kembali ke Portal 9R
@@ -91,6 +100,7 @@
                             <select name="role" id="create-role" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100">
                                 <option value="admin_ruang" @selected(old('role', 'admin_ruang') === 'admin_ruang')>Admin Ruangan</option>
                                 <option value="staf" @selected(old('role') === 'staf')>Staf Ruangan</option>
+                                <option value="modul" @selected(old('role') === 'modul')>Khusus Modul (SDM)</option>
                                 <option value="super_admin" @selected(old('role') === 'super_admin')>Super Admin</option>
                             </select>
                         </div>
@@ -149,6 +159,7 @@
                         <option value="super_admin" @selected($selectedRole === 'super_admin')>Super Admin</option>
                         <option value="admin_ruang" @selected($selectedRole === 'admin_ruang')>Admin Ruangan</option>
                         <option value="staf" @selected($selectedRole === 'staf')>Staf Ruangan</option>
+                        <option value="modul" @selected($selectedRole === 'modul')>Khusus Modul (SDM)</option>
                     </select>
                     <div class="flex gap-2">
                         <button type="submit" class="flex-1 py-2 rounded-xl sal-btn-gradient text-xs font-bold cursor-pointer">Filter</button>
@@ -180,6 +191,8 @@
                                                 <span class="px-2 py-0.5 rounded bg-slate-950 border border-emerald-400/30 font-mono text-[11px] text-emerald-300">
                                                     {{ $u->room->code }} &bull; {{ $u->room->name }}
                                                 </span>
+                                            @elseif ($u->isModuleOnly())
+                                                <span class="px-2 py-0.5 rounded bg-slate-950 border border-cyan-400/35 font-mono text-[11px] text-cyan-300">KHUSUS MODUL</span>
                                             @else
                                                 <span class="px-2 py-0.5 rounded bg-slate-950 border border-yellow-400/35 font-mono text-[11px] text-yellow-300">PUSAT (PORTAL)</span>
                                             @endif
@@ -238,13 +251,13 @@
             const logWrap = document.getElementById('create-logistik-role-wrap');
 
             function syncFields() {
-                const isSuper = roleSel.value === 'super_admin';
-                roomSel.disabled = isSuper;
-                if (isSuper) {
+                const noRoom = roleSel.value === 'super_admin' || roleSel.value === 'modul';
+                roomSel.disabled = noRoom;
+                if (noRoom) {
                     roomSel.value = '';
                 }
                 const opt = roomSel.options[roomSel.selectedIndex];
-                const isLogistik = !isSuper && opt && opt.dataset.slug === 'logistik';
+                const isLogistik = !noRoom && opt && opt.dataset.slug === 'logistik';
                 logWrap.classList.toggle('hidden', !isLogistik);
             }
 
