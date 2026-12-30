@@ -87,6 +87,15 @@
                         <dt class="text-slate-400">Total Unduhan</dt>
                         <dd class="font-mono font-bold text-emerald-400 mt-0.5">{{ $module->download_count }}x</dd>
                     </div>
+                    <div class="col-span-2">
+                        <dt class="text-slate-400">Waktu Modul Ditambahkan</dt>
+                        <dd class="font-mono text-[11px] text-emerald-300 mt-0.5">
+                            {{ $module->created_at?->timezone('Asia/Jakarta')->format('d M Y • H:i') }} WIB
+                            @if ($module->created_at)
+                                <span class="text-slate-400">({{ $module->created_at->timezone('Asia/Jakarta')->diffForHumans() }})</span>
+                            @endif
+                        </dd>
+                    </div>
                 </dl>
 
                 <div class="flex flex-wrap gap-2.5 pt-2">

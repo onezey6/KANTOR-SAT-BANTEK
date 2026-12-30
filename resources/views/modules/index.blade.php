@@ -304,6 +304,16 @@
                                 <span>{{ $mod->room ? $mod->room->name : 'Lintas Satuan Bantek' }}</span>
                                 <span>{{ $mod->download_count }} unduhan</span>
                             </div>
+                            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400/90">
+                                <span class="inline-flex items-center gap-1.5 text-emerald-300/90" title="Waktu modul ditambahkan">
+                                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                    <span>{{ $mod->created_at?->timezone('Asia/Jakarta')->format('d M Y • H:i') }} WIB</span>
+                                </span>
+                                <span class="text-slate-500">{{ $mod->created_at?->timezone('Asia/Jakarta')->diffForHumans() }}</span>
+                            </div>
 
                             <div class="flex items-center gap-2">
                                 <a href="{{ route('modules.show', $mod) }}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center transition">
@@ -419,6 +429,15 @@
                             <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
                                 <span>${escapeHtml(item.room_name)}</span>
                                 <span>${item.download_count} unduhan</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] font-mono text-emerald-300/90">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                    <span>${escapeHtml(item.created_at_label)}</span>
+                                </span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <a href="${escapeHtml(item.show_url)}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center transition">

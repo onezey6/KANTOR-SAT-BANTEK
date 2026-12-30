@@ -235,10 +235,11 @@ class LearningModuleController extends Controller
             ->orderBy('folder_name')
             ->orderBy('title')
             ->limit(48)
-            ->get(['id', 'room_id', 'title', 'slug', 'bidang', 'folder_name', 'summary', 'description', 'file_type', 'file_size', 'visibility', 'download_count'])
+            ->get(['id', 'room_id', 'title', 'slug', 'bidang', 'folder_name', 'summary', 'description', 'file_type', 'file_size', 'visibility', 'download_count', 'created_at'])
             ->map(function (LearningModule $mod): array {
                 $bidangName = $mod->bidang ?? 'Den Bang';
                 $summaryText = $mod->summary ?: Str::limit((string) $mod->description, 140);
+                $createdAtWib = $mod->created_at?->timezone('Asia/Jakarta');
 
                 return [
                     'id' => $mod->id,
@@ -254,6 +255,7 @@ class LearningModuleController extends Controller
                     'file_size' => $mod->formattedFileSize(),
                     'room_name' => $mod->room ? $mod->room->name : 'Lintas Satuan Bantek',
                     'download_count' => (int) $mod->download_count,
+                    'created_at_label' => $createdAtWib ? $createdAtWib->format('d M Y • H:i').' WIB' : '-',
                     'show_url' => route('modules.show', $mod),
                     'download_url' => route('modules.download', $mod),
                 ];
