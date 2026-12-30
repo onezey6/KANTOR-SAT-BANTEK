@@ -1016,7 +1016,7 @@
                                         class="w-full aspect-[16/10] object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                                     >
                                     <div class="absolute inset-0 bg-gradient-to-t from-[#020d08]/75 via-transparent to-transparent opacity-70 group-hover:opacity-45 transition-opacity duration-300 pointer-events-none"></div>
-                                    <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-slate-950/92 border font-mono-tech text-[11px] font-extrabold {{ $mk['badge_class'] }}">
+                                    <span class="absolute top-3 left-3 px-3 py-1 rounded-full backdrop-blur-md shadow-lg border font-mono-tech text-[11px] font-extrabold {{ $mk['badge_class'] }}">
                                         0{{ $mkIdx + 1 }} &bull; {{ $mk['kode'] }}
                                     </span>
                                     <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-950/92 border border-yellow-400/40 font-mono-tech text-[11px] font-bold text-yellow-300 opacity-95 group-hover:opacity-100">
