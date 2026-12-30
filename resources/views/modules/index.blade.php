@@ -97,23 +97,47 @@
                 @endforeach
             </div>
 
-            {{-- Breadcrumb Navigasi --}}
-            <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300 pt-1">
-                <a href="{{ route('modules.index') }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-yellow-400 {{ $selectedBidang === '' ? 'text-yellow-300 border-yellow-400/60' : 'text-slate-300' }}">
-                    Semua Bidang
-                </a>
-                @if ($selectedBidang !== '')
-                    <span class="text-slate-500">&rsaquo;</span>
-                    <a href="{{ route('modules.index', ['bidang' => $selectedBidang]) }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-yellow-400 {{ $selectedFolder === '' ? 'text-yellow-300 border-yellow-400/60' : 'text-slate-300' }}">
-                        {{ $selectedBidang }}
+            {{-- Tombol Back + Breadcrumb Navigasi --}}
+            @php
+                if ($selectedFolder !== '') {
+                    $backUrl = $selectedBidang !== '' ? route('modules.index', ['bidang' => $selectedBidang]) : route('modules.index');
+                    $backLabel = $selectedBidang !== '' ? 'Kembali ke Folder '.$selectedBidang : 'Kembali ke Semua Bidang';
+                } elseif ($selectedBidang !== '' || $search !== '' || $selectedFormat !== '' || $selectedCategory !== '' || $selectedRoom !== '') {
+                    $backUrl = route('modules.index');
+                    $backLabel = 'Kembali ke Semua Bidang';
+                } else {
+                    $backUrl = route('home');
+                    $backLabel = 'Kembali ke Profil Satuan';
+                }
+            @endphp
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300">
+                    <a
+                        href="{{ $backUrl }}"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 hover:border-yellow-400 text-emerald-200 hover:text-yellow-200 font-sans text-xs font-bold transition shadow-sm"
+                    >
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m15 18-6-6 6-6"/>
+                        </svg>
+                        <span>{{ $backLabel }}</span>
                     </a>
-                @endif
-                @if ($selectedFolder !== '')
-                    <span class="text-slate-500">&rsaquo;</span>
-                    <span class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-bold">
-                        📁 {{ $selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder }}
-                    </span>
-                @endif
+                    <span class="text-slate-600 hidden sm:inline">|</span>
+                    <a href="{{ route('modules.index') }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-yellow-400 {{ $selectedBidang === '' ? 'text-yellow-300 border-yellow-400/60' : 'text-slate-300' }}">
+                        Semua Bidang
+                    </a>
+                    @if ($selectedBidang !== '')
+                        <span class="text-slate-500">&rsaquo;</span>
+                        <a href="{{ route('modules.index', ['bidang' => $selectedBidang]) }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-yellow-400 {{ $selectedFolder === '' ? 'text-yellow-300 border-yellow-400/60' : 'text-slate-300' }}">
+                            {{ $selectedBidang }}
+                        </a>
+                    @endif
+                    @if ($selectedFolder !== '')
+                        <span class="text-slate-500">&rsaquo;</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-bold">
+                            📁 {{ $selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder }}
+                        </span>
+                    @endif
+                </div>
             </div>
 
             <form method="GET" action="{{ route('modules.index') }}" class="space-y-3 pt-1">
