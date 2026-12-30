@@ -116,61 +116,103 @@
                 @endif
             </div>
 
-            <form method="GET" action="{{ route('modules.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+            <form method="GET" action="{{ route('modules.index') }}" class="space-y-3 pt-1">
                 @if ($selectedBidang !== '')
                     <input type="hidden" name="bidang" value="{{ $selectedBidang }}">
                 @endif
-                @if ($selectedFolder !== '')
-                    <input type="hidden" name="folder" value="{{ $selectedFolder }}">
-                @endif
-                <div class="md:col-span-4">
-                    <input
-                        type="text"
-                        name="q"
-                        value="{{ $search }}"
-                        placeholder="Cari judul materi atau nama folder (misal: DF, STW, Cellebrite)..."
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-yellow-400"
+
+                {{-- Kolom Pencarian Besar & Instan Lintas Folder --}}
+                <div class="relative">
+                    <div class="relative flex items-center">
+                        <span class="pointer-events-none absolute left-4 text-emerald-400">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"/>
+                                <path d="m21 21-4.3-4.3"/>
+                            </svg>
+                        </span>
+                        <input
+                            id="module-live-search-input"
+                            type="text"
+                            name="q"
+                            value="{{ $search }}"
+                            autocomplete="off"
+                            placeholder="Cari langsung judul materi, kata kunci, atau nama folder (misal: DF, STW, Cellebrite, Drone)..."
+                            class="w-full pl-12 pr-32 py-3.5 rounded-2xl bg-slate-950/95 border border-emerald-500/40 text-sm sm:text-base text-slate-100 placeholder-slate-400 focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 shadow-inner"
+                        >
+                        <div class="absolute right-2 flex items-center gap-1.5">
+                            @if ($search !== '')
+                                <a
+                                    href="{{ $selectedBidang !== '' ? route('modules.index', ['bidang' => $selectedBidang]) : route('modules.index') }}"
+                                    class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 hover:border-yellow-400"
+                                    title="Hapus kata kunci"
+                                >
+                                    &times;
+                                </a>
+                            @endif
+                            <button
+                                type="submit"
+                                class="px-5 py-2 rounded-xl sal-btn-gradient font-extrabold text-xs sm:text-sm cursor-pointer shadow-md"
+                            >
+                                Cari
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Panel Hasil Pencarian Cepat (Langsung Muncul Saat Mengetik) --}}
+                    <div
+                        id="module-quick-search-box"
+                        class="hidden absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-[#051a12]/98 border border-yellow-400/45 shadow-[0_20px_50px_rgba(0,0,0,0.75)] overflow-hidden"
                     >
+                        <div class="px-4 py-2.5 bg-slate-950/80 border-b border-emerald-500/20 flex items-center justify-between text-xs font-mono">
+                            <span id="module-quick-search-status" class="text-emerald-300 font-bold">Mencari materi...</span>
+                            <span class="text-slate-400">Tekan Enter untuk tampilkan semua di grid</span>
+                        </div>
+                        <div id="module-quick-search-list" class="max-h-96 overflow-y-auto divide-y divide-emerald-500/15"></div>
+                    </div>
                 </div>
-                <div class="md:col-span-2">
-                    <select name="format" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
-                        <option value="">Semua Format</option>
-                        <option value="pdf" @selected($selectedFormat === 'pdf')>PDF (.pdf)</option>
-                        <option value="excel" @selected($selectedFormat === 'excel')>Excel &amp; CSV (.xlsx/.csv)</option>
-                        <option value="ppt" @selected($selectedFormat === 'ppt')>PowerPoint (.pptx/.ppt)</option>
-                        <option value="word" @selected($selectedFormat === 'word')>Word (.docx/.doc)</option>
-                        <option value="video" @selected($selectedFormat === 'video')>Video (.mp4/.webm/.wmv)</option>
-                        <option value="image" @selected($selectedFormat === 'image')>Gambar (.jpg/.png)</option>
-                        <option value="archive" @selected($selectedFormat === 'archive')>Arsip (.zip/.rar)</option>
-                        <option value="other" @selected($selectedFormat === 'other')>Lainnya (.txt/.exe/dll)</option>
-                    </select>
-                </div>
-                <div class="md:col-span-2">
-                    <select name="category" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
-                        <option value="">Semua Kategori</option>
-                        @foreach ($categories as $cat)
-                            <option value="{{ $cat }}" @selected($selectedCategory === $cat)>{{ $cat }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="md:col-span-2">
-                    <select name="room" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
-                        <option value="">Semua Sumber</option>
-                        <option value="general" @selected($selectedRoom === 'general')>Lintas Satuan</option>
-                        @foreach ($rooms as $r)
-                            <option value="{{ $r->id }}" @selected($selectedRoom === (string) $r->id)>{{ $r->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="md:col-span-2 flex gap-2">
-                    <button type="submit" class="flex-1 py-2.5 px-3 rounded-xl sal-btn-gradient font-bold text-xs cursor-pointer">
-                        Filter
-                    </button>
-                    @if ($search !== '' || $selectedCategory !== '' || $selectedFormat !== '' || $selectedRoom !== '' || $selectedBidang !== '' || $selectedFolder !== '')
-                        <a href="{{ route('modules.index') }}" class="py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 hover:border-yellow-400 flex items-center">
-                            Reset
-                        </a>
-                    @endif
+
+                {{-- Baris Filter Tambahan --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                    <div class="lg:col-span-3">
+                        <select name="format" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
+                            <option value="">Semua Format</option>
+                            <option value="pdf" @selected($selectedFormat === 'pdf')>PDF (.pdf)</option>
+                            <option value="excel" @selected($selectedFormat === 'excel')>Excel &amp; CSV (.xlsx/.csv)</option>
+                            <option value="ppt" @selected($selectedFormat === 'ppt')>PowerPoint (.pptx/.ppt)</option>
+                            <option value="word" @selected($selectedFormat === 'word')>Word (.docx/.doc)</option>
+                            <option value="video" @selected($selectedFormat === 'video')>Video (.mp4/.webm/.wmv)</option>
+                            <option value="image" @selected($selectedFormat === 'image')>Gambar (.jpg/.png)</option>
+                            <option value="archive" @selected($selectedFormat === 'archive')>Arsip (.zip/.rar)</option>
+                            <option value="other" @selected($selectedFormat === 'other')>Lainnya (.txt/.exe/dll)</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <select name="category" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
+                            <option value="">Semua Kategori</option>
+                            @foreach ($categories as $cat)
+                                <option value="{{ $cat }}" @selected($selectedCategory === $cat)>{{ $cat }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <select name="room" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
+                            <option value="">Semua Sumber</option>
+                            <option value="general" @selected($selectedRoom === 'general')>Lintas Satuan</option>
+                            @foreach ($rooms as $r)
+                                <option value="{{ $r->id }}" @selected($selectedRoom === (string) $r->id)>{{ $r->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3 flex gap-2">
+                        <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs cursor-pointer transition">
+                            Terapkan Filter
+                        </button>
+                        @if ($search !== '' || $selectedCategory !== '' || $selectedFormat !== '' || $selectedRoom !== '' || $selectedBidang !== '' || $selectedFolder !== '')
+                            <a href="{{ route('modules.index') }}" class="py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 hover:border-yellow-400 flex items-center">
+                                Reset
+                            </a>
+                        @endif
+                    </div>
                 </div>
             </form>
         </section>
@@ -305,5 +347,103 @@
             </div>
         @endif
     </main>
+
+    <script>
+        (function initModuleQuickSearch() {
+            const input = document.getElementById('module-live-search-input');
+            const box = document.getElementById('module-quick-search-box');
+            const statusEl = document.getElementById('module-quick-search-status');
+            const listEl = document.getElementById('module-quick-search-list');
+            if (!input || !box || !statusEl || !listEl) return;
+
+            const searchEndpoint = @json(route('modules.search'));
+            const activeBidang = @json($selectedBidang);
+            let timer = null;
+            let controller = null;
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            async function runQuickSearch(q) {
+                if (controller) controller.abort();
+                controller = new AbortController();
+
+                box.classList.remove('hidden');
+                statusEl.textContent = 'Mencari materi...';
+
+                try {
+                    const params = new URLSearchParams({ q });
+                    if (activeBidang) params.set('bidang', activeBidang);
+                    const res = await fetch(`${searchEndpoint}?${params.toString()}`, {
+                        headers: { 'Accept': 'application/json' },
+                        signal: controller.signal,
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+
+                    if (!data.items || data.items.length === 0) {
+                        statusEl.textContent = `Tidak ada materi untuk "${q}"`;
+                        listEl.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">Coba kata kunci lain (misal: DF, STW, Drone, Peraturan).</div>';
+                        return;
+                    }
+
+                    statusEl.textContent = `Ditemukan ${data.total} materi langsung (menampilkan ${data.items.length})`;
+                    listEl.innerHTML = data.items.map((item) => `
+                        <div class="p-3.5 hover:bg-emerald-950/60 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0 space-y-1">
+                                <a href="${escapeHtml(item.show_url)}" class="block text-sm font-bold text-slate-100 hover:text-yellow-300 truncate">
+                                    ${escapeHtml(item.title)}
+                                </a>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300">${escapeHtml(item.bidang)}</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/30 text-yellow-300">📁 ${escapeHtml(item.folder_name)}</span>
+                                    <span class="text-slate-400">${escapeHtml(item.file_type)} &bull; ${escapeHtml(item.file_size)}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <a href="${escapeHtml(item.show_url)}" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+                                    Buka
+                                </a>
+                                <a href="${escapeHtml(item.download_url)}" class="px-3 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-extrabold">
+                                    Unduh
+                                </a>
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    box.classList.add('hidden');
+                }
+            }
+
+            input.addEventListener('input', () => {
+                const q = input.value.trim();
+                clearTimeout(timer);
+                if (q.length < 1) {
+                    box.classList.add('hidden');
+                    listEl.innerHTML = '';
+                    return;
+                }
+                timer = setTimeout(() => runQuickSearch(q), 200);
+            });
+
+            input.addEventListener('focus', () => {
+                if (input.value.trim().length >= 1 && listEl.children.length > 0) {
+                    box.classList.remove('hidden');
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!box.contains(e.target) && e.target !== input) {
+                    box.classList.add('hidden');
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

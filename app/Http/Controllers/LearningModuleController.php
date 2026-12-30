@@ -10,6 +10,7 @@ use App\Models\Room;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\LearningModulePreviewService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,10 @@ class LearningModuleController extends Controller
             $query->where('bidang', $selectedBidang);
         }
 
+        if ($search !== '') {
+            $selectedFolder = '';
+        }
+
         if ($selectedFolder !== '') {
             if ($selectedFolder === '__umum__') {
                 $query->where(function ($q): void {
@@ -161,6 +166,57 @@ class LearningModuleController extends Controller
             'isModuleOnly' => $user->isModuleOnly(),
             'dashboardUrl' => $this->resolveDashboardUrl($user),
             'dashboardLabel' => $this->resolveDashboardLabel($user),
+        ]);
+    }
+
+    /**
+     * Instant cross-folder search endpoint for learning modules.
+     */
+    public function quickSearch(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $search = trim((string) $request->input('q', ''));
+        $bidang = trim((string) $request->input('bidang', ''));
+
+        if ($search === '') {
+            return response()->json(['items' => [], 'total' => 0]);
+        }
+
+        $query = LearningModule::query()
+            ->accessibleBy($user)
+            ->where(function ($q) use ($search): void {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('folder_name', 'like', "%{$search}%")
+                    ->orWhere('summary', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+
+        if ($bidang !== '' && array_key_exists($bidang, LearningModule::BIDANG_OPTIONS)) {
+            $query->where('bidang', $bidang);
+        }
+
+        $total = (clone $query)->count();
+
+        $items = $query
+            ->orderBy('title')
+            ->limit(12)
+            ->get(['id', 'title', 'slug', 'bidang', 'folder_name', 'file_type', 'file_size'])
+            ->map(fn (LearningModule $mod): array => [
+                'id' => $mod->id,
+                'title' => $mod->title,
+                'bidang' => $mod->bidang ?? 'Den Bang',
+                'folder_name' => $mod->folder_name ?: 'File Umum',
+                'file_type' => strtoupper($mod->file_type),
+                'file_size' => $mod->formattedFileSize(),
+                'show_url' => route('modules.show', $mod),
+                'download_url' => route('modules.download', $mod),
+            ])
+            ->values();
+
+        return response()->json([
+            'items' => $items,
+            'total' => $total,
         ]);
     }
 

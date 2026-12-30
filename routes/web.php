@@ -73,6 +73,7 @@ Route::middleware('guest')->prefix('modul')->name('modules.')->group(function ()
 
 Route::middleware('auth')->prefix('modul')->name('modules.')->group(function (): void {
     Route::get('/', [LearningModuleController::class, 'index'])->name('index');
+    Route::get('/cari', [LearningModuleController::class, 'quickSearch'])->name('search');
     Route::get('/kelola', [LearningModuleController::class, 'manage'])->name('manage');
     Route::post('/', [LearningModuleController::class, 'store'])->name('store');
     Route::get('/{learningModule:slug}', [LearningModuleController::class, 'show'])->name('show');
