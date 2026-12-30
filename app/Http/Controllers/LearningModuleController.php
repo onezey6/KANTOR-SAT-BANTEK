@@ -178,12 +178,16 @@ class LearningModuleController extends Controller
         $user = $request->user();
         $search = trim((string) $request->input('q', ''));
         $bidang = trim((string) $request->input('bidang', ''));
+        $selectedCategory = trim((string) $request->input('category', ''));
+        $selectedFormat = strtolower(trim((string) $request->input('format', '')));
+        $selectedRoom = $request->input('room');
 
         if ($search === '') {
             return response()->json(['items' => [], 'total' => 0]);
         }
 
         $query = LearningModule::query()
+            ->with('room:id,name')
             ->accessibleBy($user)
             ->where(function ($q) use ($search): void {
                 $q->where('title', 'like', "%{$search}%")
@@ -196,22 +200,64 @@ class LearningModuleController extends Controller
             $query->where('bidang', $bidang);
         }
 
+        if ($selectedCategory !== '') {
+            $query->where('category', $selectedCategory);
+        }
+
+        if ($selectedFormat !== '') {
+            $formatGroups = [
+                'pdf' => ['pdf'],
+                'excel' => ['xlsx', 'xls', 'xlsm', 'csv'],
+                'ppt' => ['pptx', 'ppt'],
+                'word' => ['docx', 'doc'],
+                'video' => ['mp4', 'webm', 'mov', 'm4v', 'wmv', 'mpeg'],
+                'image' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tif'],
+                'archive' => ['zip', 'rar', '7z'],
+            ];
+
+            if ($selectedFormat === 'other') {
+                $known = array_merge(...array_values($formatGroups));
+                $query->whereNotIn(DB::raw('LOWER(file_type)'), $known);
+            } elseif (array_key_exists($selectedFormat, $formatGroups)) {
+                $query->whereIn(DB::raw('LOWER(file_type)'), $formatGroups[$selectedFormat]);
+            }
+        }
+
+        if ($selectedRoom === 'general') {
+            $query->whereNull('room_id');
+        } elseif (is_numeric($selectedRoom)) {
+            $query->where('room_id', (int) $selectedRoom);
+        }
+
         $total = (clone $query)->count();
 
         $items = $query
+            ->orderBy('folder_name')
             ->orderBy('title')
-            ->limit(12)
-            ->get(['id', 'title', 'slug', 'bidang', 'folder_name', 'file_type', 'file_size'])
-            ->map(fn (LearningModule $mod): array => [
-                'id' => $mod->id,
-                'title' => $mod->title,
-                'bidang' => $mod->bidang ?? 'Den Bang',
-                'folder_name' => $mod->folder_name ?: 'File Umum',
-                'file_type' => strtoupper($mod->file_type),
-                'file_size' => $mod->formattedFileSize(),
-                'show_url' => route('modules.show', $mod),
-                'download_url' => route('modules.download', $mod),
-            ])
+            ->limit(48)
+            ->get(['id', 'room_id', 'title', 'slug', 'bidang', 'folder_name', 'summary', 'description', 'file_type', 'file_size', 'visibility', 'download_count'])
+            ->map(function (LearningModule $mod): array {
+                $bidangName = $mod->bidang ?? 'Den Bang';
+                $summaryText = $mod->summary ?: Str::limit((string) $mod->description, 140);
+
+                return [
+                    'id' => $mod->id,
+                    'title' => $mod->title,
+                    'bidang' => $bidangName,
+                    'folder_name' => $mod->folder_name ?: '',
+                    'folder_url' => $mod->folder_name
+                        ? route('modules.index', ['bidang' => $bidangName, 'folder' => $mod->folder_name])
+                        : null,
+                    'summary' => $summaryText,
+                    'visibility' => $mod->visibility,
+                    'file_type' => strtoupper($mod->file_type),
+                    'file_size' => $mod->formattedFileSize(),
+                    'room_name' => $mod->room ? $mod->room->name : 'Lintas Satuan Bantek',
+                    'download_count' => (int) $mod->download_count,
+                    'show_url' => route('modules.show', $mod),
+                    'download_url' => route('modules.download', $mod),
+                ];
+            })
             ->values();
 
         return response()->json([

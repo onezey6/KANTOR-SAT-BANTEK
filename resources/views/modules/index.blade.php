@@ -64,7 +64,7 @@
                     <h1 class="text-xl sm:text-2xl font-bold text-slate-50">Katalog Materi &amp; SOP Satuan Bantek</h1>
                     <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Pilih bidang (<strong class="text-slate-200 font-semibold">Den Bang</strong>, <strong class="text-slate-200 font-semibold">Den Bantis</strong>, atau <strong class="text-slate-200 font-semibold">Peraturan</strong>) lalu buka folder materi yang ingin dipelajari.</p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs text-emerald-300 self-start">
+                <span id="module-count-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs text-emerald-300 self-start">
                     {{ $modules->total() }} Materi Ditampilkan
                 </span>
             </div>
@@ -157,18 +157,6 @@
                             </button>
                         </div>
                     </div>
-
-                    {{-- Panel Hasil Pencarian Cepat (Langsung Muncul Saat Mengetik) --}}
-                    <div
-                        id="module-quick-search-box"
-                        class="hidden absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-[#051a12]/98 border border-yellow-400/45 shadow-[0_20px_50px_rgba(0,0,0,0.75)] overflow-hidden"
-                    >
-                        <div class="px-4 py-2.5 bg-slate-950/80 border-b border-emerald-500/20 flex items-center justify-between text-xs font-mono">
-                            <span id="module-quick-search-status" class="text-emerald-300 font-bold">Mencari materi...</span>
-                            <span class="text-slate-400">Tekan Enter untuk tampilkan semua di grid</span>
-                        </div>
-                        <div id="module-quick-search-list" class="max-h-96 overflow-y-auto divide-y divide-emerald-500/15"></div>
-                    </div>
                 </div>
 
                 {{-- Baris Filter Tambahan --}}
@@ -219,7 +207,7 @@
 
         {{-- Daftar Folder Materi di Dalam Bidang Terpilih --}}
         @if ($folders->isNotEmpty())
-            <section class="space-y-3">
+            <section id="module-folders-section" class="space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold text-yellow-300 font-mono uppercase tracking-wider">
                         Folder Materi — {{ $selectedBidang }} ({{ $folders->count() }} Folder)
@@ -253,9 +241,8 @@
             </section>
         @endif
 
-        @if ($selectedFolder !== '' || $search !== '' || $selectedBidang === '' || $modules->total() > 0)
-            <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                @forelse ($modules as $mod)
+        <section id="module-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            @forelse ($modules as $mod)
                     <article class="p-5 rounded-2xl sal-card flex flex-col justify-between gap-5">
                         <div class="space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -337,48 +324,119 @@
                             <p class="text-xs text-slate-400">Pilih bidang lain, ubah kata kunci pencarian, atau unggah materi baru di Kelola Modul.</p>
                         </div>
                     @endif
-                @endforelse
-            </section>
-        @endif
+            @endforelse
+        </section>
 
         @if ($modules->hasPages())
-            <div class="pt-2">
+            <div id="module-pagination" class="pt-2">
                 {{ $modules->links() }}
             </div>
         @endif
     </main>
 
     <script>
-        (function initModuleQuickSearch() {
+        (function initModuleLiveGridSearch() {
             const input = document.getElementById('module-live-search-input');
-            const box = document.getElementById('module-quick-search-box');
-            const statusEl = document.getElementById('module-quick-search-status');
-            const listEl = document.getElementById('module-quick-search-list');
-            if (!input || !box || !statusEl || !listEl) return;
+            const grid = document.getElementById('module-results-grid');
+            const countBadge = document.getElementById('module-count-badge');
+            const foldersSection = document.getElementById('module-folders-section');
+            const pagination = document.getElementById('module-pagination');
+            const form = input ? input.closest('form') : null;
+            if (!input || !grid || !countBadge) return;
 
             const searchEndpoint = @json(route('modules.search'));
             const activeBidang = @json($selectedBidang);
+            const initialGridHtml = grid.innerHTML;
+            const initialBadgeText = countBadge.textContent;
             let timer = null;
             let controller = null;
 
             function escapeHtml(str) {
-                return String(str)
+                return String(str ?? '')
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
                     .replace(/"/g, '&quot;');
             }
 
-            async function runQuickSearch(q) {
+            function renderModuleCard(item) {
+                const folderBadge = item.folder_name && item.folder_url
+                    ? `<a href="${escapeHtml(item.folder_url)}" class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono text-[10px] font-semibold text-yellow-300 hover:bg-yellow-400/25 truncate max-w-[170px]">📁 ${escapeHtml(item.folder_name)}</a>`
+                    : '';
+                const roomOnlyBadge = item.visibility === 'room_only'
+                    ? '<span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 font-mono text-[10px] text-amber-300">KHUSUS RUANG</span>'
+                    : '';
+
+                return `
+                    <article class="p-5 rounded-2xl sal-card flex flex-col justify-between gap-5">
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 font-mono text-[11px] font-semibold text-emerald-300">
+                                        ${escapeHtml(item.bidang)}
+                                    </span>
+                                    ${folderBadge}
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    ${roomOnlyBadge}
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-yellow-400/25 font-mono text-[10px] text-yellow-300 uppercase">
+                                        ${escapeHtml(item.file_type)} &bull; ${escapeHtml(item.file_size)}
+                                    </span>
+                                </div>
+                            </div>
+                            <h2 class="text-base font-bold text-slate-50 leading-snug">
+                                <a href="${escapeHtml(item.show_url)}" class="hover:text-yellow-300 transition">${escapeHtml(item.title)}</a>
+                            </h2>
+                            <p class="text-xs text-slate-300/90 leading-relaxed">
+                                ${escapeHtml(item.summary)}
+                            </p>
+                        </div>
+                        <div class="pt-4 border-t border-yellow-400/15 space-y-3">
+                            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                                <span>${escapeHtml(item.room_name)}</span>
+                                <span>${item.download_count} unduhan</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="${escapeHtml(item.show_url)}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center transition">
+                                    Detail &amp; Pratinjau
+                                </a>
+                                <a href="${escapeHtml(item.download_url)}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition">
+                                    Unduh
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }
+
+            function restoreInitialState() {
+                if (controller) controller.abort();
+                if (foldersSection) foldersSection.classList.remove('hidden');
+                if (pagination) pagination.classList.remove('hidden');
+                grid.innerHTML = initialGridHtml;
+                countBadge.textContent = initialBadgeText;
+            }
+
+            async function runLiveFilter(q) {
                 if (controller) controller.abort();
                 controller = new AbortController();
 
-                box.classList.remove('hidden');
-                statusEl.textContent = 'Mencari materi...';
+                if (foldersSection) foldersSection.classList.add('hidden');
+                if (pagination) pagination.classList.add('hidden');
+                countBadge.textContent = 'Mencari...';
 
                 try {
                     const params = new URLSearchParams({ q });
                     if (activeBidang) params.set('bidang', activeBidang);
+                    if (form) {
+                        const fmt = form.querySelector('select[name="format"]')?.value || '';
+                        const cat = form.querySelector('select[name="category"]')?.value || '';
+                        const rm = form.querySelector('select[name="room"]')?.value || '';
+                        if (fmt) params.set('format', fmt);
+                        if (cat) params.set('category', cat);
+                        if (rm) params.set('room', rm);
+                    }
+
                     const res = await fetch(`${searchEndpoint}?${params.toString()}`, {
                         headers: { 'Accept': 'application/json' },
                         signal: controller.signal,
@@ -386,62 +444,32 @@
                     if (!res.ok) throw new Error('HTTP ' + res.status);
                     const data = await res.json();
 
+                    countBadge.textContent = `${data.total} Materi Ditemukan`;
+
                     if (!data.items || data.items.length === 0) {
-                        statusEl.textContent = `Tidak ada materi untuk "${q}"`;
-                        listEl.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">Coba kata kunci lain (misal: DF, STW, Drone, Peraturan).</div>';
+                        grid.innerHTML = `
+                            <div class="col-span-full p-10 rounded-2xl sal-card text-center space-y-2">
+                                <div class="text-sm font-semibold text-slate-200">Tidak ada materi yang cocok dengan "${escapeHtml(q)}".</div>
+                                <p class="text-xs text-slate-400">Coba kata kunci lain (misal: DF, STW, Drone, Cellebrite, Peraturan).</p>
+                            </div>
+                        `;
                         return;
                     }
 
-                    statusEl.textContent = `Ditemukan ${data.total} materi langsung (menampilkan ${data.items.length})`;
-                    listEl.innerHTML = data.items.map((item) => `
-                        <div class="p-3.5 hover:bg-emerald-950/60 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="min-w-0 space-y-1">
-                                <a href="${escapeHtml(item.show_url)}" class="block text-sm font-bold text-slate-100 hover:text-yellow-300 truncate">
-                                    ${escapeHtml(item.title)}
-                                </a>
-                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300">${escapeHtml(item.bidang)}</span>
-                                    <span class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/30 text-yellow-300">📁 ${escapeHtml(item.folder_name)}</span>
-                                    <span class="text-slate-400">${escapeHtml(item.file_type)} &bull; ${escapeHtml(item.file_size)}</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <a href="${escapeHtml(item.show_url)}" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
-                                    Buka
-                                </a>
-                                <a href="${escapeHtml(item.download_url)}" class="px-3 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-extrabold">
-                                    Unduh
-                                </a>
-                            </div>
-                        </div>
-                    `).join('');
+                    grid.innerHTML = data.items.map(renderModuleCard).join('');
                 } catch (err) {
                     if (err && err.name === 'AbortError') return;
-                    box.classList.add('hidden');
                 }
             }
 
             input.addEventListener('input', () => {
                 const q = input.value.trim();
                 clearTimeout(timer);
-                if (q.length < 1) {
-                    box.classList.add('hidden');
-                    listEl.innerHTML = '';
+                if (q.length === 0) {
+                    restoreInitialState();
                     return;
                 }
-                timer = setTimeout(() => runQuickSearch(q), 200);
-            });
-
-            input.addEventListener('focus', () => {
-                if (input.value.trim().length >= 1 && listEl.children.length > 0) {
-                    box.classList.remove('hidden');
-                }
-            });
-
-            document.addEventListener('click', (e) => {
-                if (!box.contains(e.target) && e.target !== input) {
-                    box.classList.add('hidden');
-                }
+                timer = setTimeout(() => runLiveFilter(q), 180);
             });
         })();
     </script>
