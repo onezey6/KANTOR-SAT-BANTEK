@@ -9,6 +9,7 @@ use App\Models\LearningModuleDownload;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\LearningModulePreviewService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -139,7 +140,7 @@ class LearningModuleController extends Controller
         ]);
     }
 
-    public function show(Request $request, LearningModule $learningModule): View
+    public function show(Request $request, LearningModule $learningModule, LearningModulePreviewService $previewService): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -153,6 +154,7 @@ class LearningModuleController extends Controller
 
         return view('modules.show', [
             'module' => $learningModule,
+            'preview' => $previewService->buildPreview($learningModule),
             'recentDownloads' => $recentDownloads,
             'canManageModule' => $learningModule->canBeManagedBy($user),
             'isModuleOnly' => $user->isModuleOnly(),
@@ -161,18 +163,19 @@ class LearningModuleController extends Controller
         ]);
     }
 
-    public function preview(Request $request, LearningModule $learningModule): BinaryFileResponse
+    public function preview(Request $request, LearningModule $learningModule, LearningModulePreviewService $previewService): BinaryFileResponse
     {
         /** @var User $user */
         $user = $request->user();
         abort_unless($learningModule->canBeAccessedBy($user), 403, 'Anda tidak memiliki izin melihat pratinjau modul ini.');
-        abort_unless($learningModule->isPdf(), 404, 'Pratinjau langsung hanya tersedia untuk dokumen PDF.');
+        abort_unless($previewService->canStreamInline($learningModule), 404, 'Pratinjau stream hanya tersedia untuk PDF, video, dan gambar.');
         abort_unless(Storage::disk('local')->exists($learningModule->file_path), 404, 'File modul tidak ditemukan di penyimpanan.');
 
         $safeFilename = str_replace('"', '', $learningModule->original_name);
+        $mime = $previewService->resolveMime($learningModule->file_type);
 
         return response()->file(Storage::disk('local')->path($learningModule->file_path), [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="'.$safeFilename.'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);

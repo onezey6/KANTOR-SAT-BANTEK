@@ -490,4 +490,33 @@ class UnitProfileAndLearningModuleTest extends TestCase
         $this->assertStringStartsWith('text/markdown', (string) $mdResponse->headers->get('Content-Type'));
         $mdResponse->assertSee('# Satuan Bantuan Teknis Pasukan Gegana');
     }
+
+    public function test_module_show_renders_inline_csv_preview_before_download(): void
+    {
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+
+        Storage::disk('local')->put('learning-modules/sample-sales.csv', "Produk,Qty\nRadio Taktis,12\n");
+
+        $module = LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Data Penjualan Sample',
+            'slug' => 'data-penjualan-sample-test',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'folder_name' => '19. TOC DATA ANALYS',
+            'category' => 'Operasional',
+            'file_path' => 'learning-modules/sample-sales.csv',
+            'original_name' => 'sample-sales.csv',
+            'file_type' => 'csv',
+            'file_size' => 32,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('modules.show', $module))
+            ->assertOk()
+            ->assertSee('Radio Taktis')
+            ->assertSee('Produk');
+    }
 }

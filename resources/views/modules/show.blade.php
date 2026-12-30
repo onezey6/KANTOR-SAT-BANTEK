@@ -115,14 +115,18 @@
                 @endif
             </section>
 
-            {{-- Inline PDF Preview --}}
+            {{-- Inline Multi-Format Preview --}}
             <section class="lg:col-span-7 p-4 sm:p-5 rounded-2xl sal-card flex flex-col gap-3">
                 <div class="flex items-center justify-between border-b border-yellow-400/15 pb-3">
                     <h2 class="text-sm font-bold text-slate-100">Pratinjau Dokumen Pembelajaran</h2>
                     <span class="font-mono text-[11px] text-emerald-400">STORAGE PRIVAT TERPROTEKSI</span>
                 </div>
 
-                @if ($module->isPdf())
+                @php
+                    $mode = $preview['mode'] ?? ($module->isPdf() ? 'pdf' : 'unsupported');
+                @endphp
+
+                @if ($mode === 'pdf')
                     <div class="w-full h-[640px] rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
                         <iframe
                             src="{{ route('modules.preview', $module) }}#navpanes=0&view=FitH"
@@ -130,13 +134,157 @@
                             class="w-full h-full"
                         ></iframe>
                     </div>
+                @elseif ($mode === 'video')
+                    <div class="w-full rounded-xl overflow-hidden border border-slate-800 bg-black flex items-center justify-center">
+                        <video
+                            src="{{ route('modules.preview', $module) }}"
+                            controls
+                            preload="metadata"
+                            class="w-full max-h-[600px]"
+                        >
+                            Browser Anda tidak mendukung pemutar video HTML5.
+                        </video>
+                    </div>
+                @elseif ($mode === 'image')
+                    <div class="w-full max-h-[640px] overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 flex items-center justify-center">
+                        <img
+                            src="{{ route('modules.preview', $module) }}"
+                            alt="Pratinjau {{ $module->title }}"
+                            class="max-w-full max-h-[600px] rounded-lg object-contain"
+                        >
+                    </div>
+                @elseif ($mode === 'xlsx' && !empty($preview['sheets']))
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            @foreach ($preview['sheets'] as $sIdx => $sheet)
+                                <button
+                                    type="button"
+                                    onclick="switchPreviewSheet({{ $sIdx }})"
+                                    data-sheet-tab="{{ $sIdx }}"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer {{ $sIdx === 0 ? 'bg-yellow-400 text-[#02140d] border-yellow-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-yellow-400/50' }}"
+                                >
+                                    {{ $sheet['name'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                        @foreach ($preview['sheets'] as $sIdx => $sheet)
+                            <div data-sheet-panel="{{ $sIdx }}" class="{{ $sIdx === 0 ? '' : 'hidden' }} rounded-xl border border-slate-800 bg-slate-950/90 overflow-auto max-h-[560px]">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <tbody>
+                                        @forelse ($sheet['rows'] as $rIdx => $row)
+                                            <tr class="{{ $rIdx === 0 ? 'bg-emerald-950/70 text-yellow-300 font-bold sticky top-0' : 'border-t border-slate-800/80 hover:bg-slate-900/60' }}">
+                                                <td class="px-2.5 py-1.5 font-mono text-[10px] text-slate-500 border-r border-slate-800 select-none">{{ $rIdx + 1 }}</td>
+                                                @foreach ($row as $cell)
+                                                    <td class="px-3 py-1.5 border-r border-slate-800/60 whitespace-nowrap max-w-[260px] truncate" title="{{ $cell }}">{{ $cell }}</td>
+                                                @endforeach
+                                            </tr>
+                                        @empty
+                                            <tr><td class="p-4 text-slate-400">Sheet ini kosong.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                                @if ($sheet['truncated'])
+                                    <div class="p-2.5 text-[11px] font-mono text-yellow-300 bg-slate-900/90 border-t border-slate-800">
+                                        Menampilkan 200 baris pertama. Unduh berkas untuk melihat seluruh data.
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <script>
+                        function switchPreviewSheet(idx) {
+                            document.querySelectorAll('[data-sheet-panel]').forEach((el) => {
+                                el.classList.toggle('hidden', Number(el.getAttribute('data-sheet-panel')) !== idx);
+                            });
+                            document.querySelectorAll('[data-sheet-tab]').forEach((btn) => {
+                                const active = Number(btn.getAttribute('data-sheet-tab')) === idx;
+                                btn.className = active
+                                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-yellow-400 text-[#02140d] border-yellow-300'
+                                    : 'px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-slate-900 text-slate-300 border-slate-700 hover:border-yellow-400/50';
+                            });
+                        }
+                    </script>
+                @elseif ($mode === 'csv' && !empty($preview['rows']))
+                    <div class="rounded-xl border border-slate-800 bg-slate-950/90 overflow-auto max-h-[600px]">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <tbody>
+                                @foreach ($preview['rows'] as $rIdx => $row)
+                                    <tr class="{{ $rIdx === 0 ? 'bg-emerald-950/70 text-yellow-300 font-bold sticky top-0' : 'border-t border-slate-800/80 hover:bg-slate-900/60' }}">
+                                        <td class="px-2.5 py-1.5 font-mono text-[10px] text-slate-500 border-r border-slate-800 select-none">{{ $rIdx + 1 }}</td>
+                                        @foreach ($row as $cell)
+                                            <td class="px-3 py-1.5 border-r border-slate-800/60 whitespace-nowrap max-w-[260px] truncate">{{ $cell }}</td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                        @if (!empty($preview['truncated']))
+                            <div class="p-2.5 text-[11px] font-mono text-yellow-300 bg-slate-900/90 border-t border-slate-800">
+                                Menampilkan 200 baris pertama. Unduh berkas untuk melihat seluruh data.
+                            </div>
+                        @endif
+                    </div>
+                @elseif ($mode === 'docx' && !empty($preview['paragraphs']))
+                    <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-5 sm:p-6 overflow-y-auto max-h-[600px] space-y-3 text-sm text-slate-200 leading-relaxed">
+                        @foreach ($preview['paragraphs'] as $para)
+                            <p>{{ $para }}</p>
+                        @endforeach
+                        @if (!empty($preview['truncated']))
+                            <div class="pt-3 border-t border-slate-800 text-xs font-mono text-yellow-300">
+                                Pratinjau dibatasi 350 paragraf pertama. Unduh berkas untuk membaca dokumen lengkap.
+                            </div>
+                        @endif
+                    </div>
+                @elseif ($mode === 'pptx' && !empty($preview['slides']))
+                    <div class="overflow-y-auto max-h-[600px] space-y-3 pr-1">
+                        @foreach ($preview['slides'] as $slide)
+                            <div class="p-4 rounded-xl border border-emerald-500/25 bg-slate-950/90 space-y-2">
+                                <div class="font-mono text-[11px] font-bold text-yellow-300">SLIDE {{ $slide['number'] }}</div>
+                                @forelse ($slide['lines'] as $line)
+                                    <p class="text-sm text-slate-200 leading-snug">{{ $line }}</p>
+                                @empty
+                                    <p class="text-xs text-slate-500 italic">(Slide berisi gambar/grafik tanpa teks)</p>
+                                @endforelse
+                            </div>
+                        @endforeach
+                        @if (!empty($preview['truncated']))
+                            <div class="p-2.5 text-xs font-mono text-yellow-300 bg-slate-900/90 rounded-lg">
+                                Menampilkan 60 slide pertama. Unduh berkas untuk melihat presentasi lengkap beserta visualnya.
+                            </div>
+                        @endif
+                    </div>
+                @elseif ($mode === 'text' && isset($preview['text']))
+                    <div class="rounded-xl border border-slate-800 bg-slate-950/95 p-4 overflow-auto max-h-[600px]">
+                        <pre class="text-xs font-mono text-slate-200 whitespace-pre-wrap break-words leading-relaxed">{{ $preview['text'] }}</pre>
+                        @if (!empty($preview['truncated']))
+                            <div class="mt-3 pt-2 border-t border-slate-800 text-[11px] font-mono text-yellow-300">
+                                Pratinjau dibatasi 128 KB pertama. Unduh berkas untuk melihat isi lengkap.
+                            </div>
+                        @endif
+                    </div>
+                @elseif ($mode === 'zip' && isset($preview['entries']))
+                    <div class="rounded-xl border border-slate-800 bg-slate-950/90 overflow-auto max-h-[600px]">
+                        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-xs font-mono text-emerald-300">
+                            Daftar Isi Arsip ZIP ({{ count($preview['entries']) }} item{{ !empty($preview['truncated']) ? '+' : '' }})
+                        </div>
+                        <ul class="divide-y divide-slate-800/80 text-xs">
+                            @forelse ($preview['entries'] as $entry)
+                                <li class="px-4 py-2 flex items-center justify-between gap-3">
+                                    <span class="font-mono text-slate-200 break-all">{{ $entry['name'] }}</span>
+                                    <span class="font-mono text-[11px] text-slate-400 shrink-0">{{ number_format($entry['size'] / 1024, 1) }} KB</span>
+                                </li>
+                            @empty
+                                <li class="px-4 py-3 text-slate-400">Arsip ZIP kosong.</li>
+                            @endforelse
+                        </ul>
+                    </div>
                 @else
                     <div class="flex-1 min-h-[320px] rounded-xl bg-slate-950/80 border border-dashed border-slate-700 flex flex-col items-center justify-center text-center p-8 space-y-4">
                         <div class="px-3 py-1 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono text-xs text-yellow-300 uppercase">
                             Format {{ strtoupper($module->file_type) }}
                         </div>
                         <p class="text-sm text-slate-300 max-w-md">
-                            Pratinjau langsung di browser tersedia khusus untuk berkas PDF. Silakan unduh berkas <strong class="text-white">{{ $module->original_name }}</strong> untuk membukanya di perangkat Anda.
+                            {{ $preview['note'] ?? 'Format berkas ini tidak dapat ditampilkan langsung di browser.' }} Silakan unduh berkas <strong class="text-white">{{ $module->original_name }}</strong> untuk membukanya di perangkat Anda.
                         </p>
                         <a href="{{ route('modules.download', $module) }}" class="px-5 py-2.5 rounded-xl sal-btn-gradient font-bold text-xs">
                             Unduh Sekarang
