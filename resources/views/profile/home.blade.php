@@ -1451,6 +1451,7 @@
                 @foreach ($folderGroups as $fIdx => $folder)
                     @php
                         $folderModules = $modules->filter(fn ($m) => ($m->bidang ?? \App\Models\LearningModule::BIDANG_DEN_BANG) === $folder['key'])->values();
+                        $totalInBidang = (int) ($bidangCounts[$folder['key']] ?? $folderModules->count());
                         $sheet1 = $folderModules->get(0);
                         $sheet2 = $folderModules->get(1) ?? $sheet1;
                     @endphp
@@ -1462,7 +1463,7 @@
                         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectModuleFolder(@js($folder['key']), this); }"
                         class="reveal-item bantek-folder group"
                         style="transition-delay: {{ $fIdx * 110 }}ms;"
-                        aria-label="Buka folder {{ $folder['label'] }} ({{ $folderModules->count() }} modul)"
+                        aria-label="Buka folder {{ $folder['label'] }} ({{ $totalInBidang }} modul)"
                     >
                         {{-- Folder Back Tab + Body --}}
                         <div class="bantek-folder-tab"></div>
@@ -1517,7 +1518,7 @@
                             <div class="flex items-end justify-between gap-3">
                                 <div>
                                     <div class="font-mono-tech text-3xl font-extrabold text-white leading-none">
-                                        {{ $folderModules->count() }}
+                                        {{ $totalInBidang }}
                                     </div>
                                     <div class="mt-1 text-base font-bold text-white">{{ $folder['label'] }}</div>
                                     <div class="text-xs text-slate-300 mt-0.5">{{ $folder['subtitle'] }}</div>

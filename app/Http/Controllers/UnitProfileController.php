@@ -39,21 +39,36 @@ class UnitProfileController extends Controller
                 ->where('visibility', LearningModule::VISIBILITY_ALL_PERSONNEL);
         }
 
-        $modules = $modulesQuery
-            ->limit(9)
-            ->get([
-                'id',
-                'room_id',
-                'title',
-                'slug',
-                'category',
-                'summary',
-                'file_type',
-                'file_size',
-                'visibility',
-                'download_count',
-                'created_at',
-            ]);
+        $bidangCounts = (clone $modulesQuery)
+            ->reorder()
+            ->selectRaw('bidang, count(*) as total')
+            ->groupBy('bidang')
+            ->pluck('total', 'bidang');
+
+        $columns = [
+            'id',
+            'room_id',
+            'title',
+            'slug',
+            'bidang',
+            'folder_name',
+            'category',
+            'summary',
+            'file_type',
+            'file_size',
+            'visibility',
+            'download_count',
+            'created_at',
+        ];
+
+        $modules = collect();
+        foreach (array_keys(LearningModule::BIDANG_OPTIONS) as $bidangKey) {
+            $batch = (clone $modulesQuery)
+                ->where('bidang', $bidangKey)
+                ->limit(4)
+                ->get($columns);
+            $modules = $modules->merge($batch);
+        }
 
         $dashboardUrl = null;
         $dashboardLabel = null;
@@ -353,6 +368,7 @@ class UnitProfileController extends Controller
             ->view('profile.home', [
                 'rooms' => $rooms,
                 'modules' => $modules,
+                'bidangCounts' => $bidangCounts,
                 'categories' => LearningModule::CATEGORIES,
                 'unitOverview' => $unitOverview,
                 'dashboardUrl' => $dashboardUrl,
