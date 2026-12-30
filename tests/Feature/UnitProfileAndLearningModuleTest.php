@@ -518,5 +518,17 @@ class UnitProfileAndLearningModuleTest extends TestCase
             ->assertOk()
             ->assertSee('Radio Taktis')
             ->assertSee('Produk');
+
+        // Filter by format=excel shows the CSV/Excel module
+        $this->actingAs($superAdmin)
+            ->get(route('modules.index', ['format' => 'excel']))
+            ->assertOk()
+            ->assertSee('Data Penjualan Sample');
+
+        // Filter by format=video hides the CSV module
+        $this->actingAs($superAdmin)
+            ->get(route('modules.index', ['format' => 'video']))
+            ->assertOk()
+            ->assertDontSee('Data Penjualan Sample');
     }
 }

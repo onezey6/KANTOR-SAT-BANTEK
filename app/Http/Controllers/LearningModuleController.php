@@ -12,6 +12,7 @@ use App\Services\AuditLogger;
 use App\Services\LearningModulePreviewService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,7 @@ class LearningModuleController extends Controller
         $selectedBidang = trim((string) $request->input('bidang', ''));
         $selectedFolder = trim((string) $request->input('folder', ''));
         $selectedCategory = trim((string) $request->input('category', ''));
+        $selectedFormat = strtolower(trim((string) $request->input('format', '')));
         $selectedRoom = $request->input('room');
 
         if ($selectedBidang !== '' && ! array_key_exists($selectedBidang, LearningModule::BIDANG_OPTIONS)) {
@@ -57,7 +59,7 @@ class LearningModuleController extends Controller
         }
 
         $folders = collect();
-        if ($selectedBidang !== '' && $selectedFolder === '' && $search === '') {
+        if ($selectedBidang !== '' && $selectedFolder === '' && $search === '' && $selectedFormat === '') {
             $folderRows = (clone $accessibleBase)
                 ->where('bidang', $selectedBidang)
                 ->whereNotNull('folder_name')
@@ -93,7 +95,7 @@ class LearningModuleController extends Controller
             } else {
                 $query->where('folder_name', $selectedFolder);
             }
-        } elseif ($selectedBidang !== '' && $search === '' && $folders->isNotEmpty()) {
+        } elseif ($selectedBidang !== '' && $search === '' && $selectedFormat === '' && $folders->isNotEmpty()) {
             $query->where(function ($q): void {
                 $q->whereNull('folder_name')->orWhere('folder_name', '');
             });
@@ -110,6 +112,27 @@ class LearningModuleController extends Controller
 
         if ($selectedCategory !== '') {
             $query->where('category', $selectedCategory);
+        }
+
+        if ($selectedFormat !== '') {
+            $formatGroups = [
+                'pdf' => ['pdf'],
+                'excel' => ['xlsx', 'xls', 'xlsm', 'csv'],
+                'ppt' => ['pptx', 'ppt'],
+                'word' => ['docx', 'doc'],
+                'video' => ['mp4', 'webm', 'mov', 'm4v', 'wmv', 'mpeg'],
+                'image' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tif'],
+                'archive' => ['zip', 'rar', '7z'],
+            ];
+
+            if ($selectedFormat === 'other') {
+                $known = array_merge(...array_values($formatGroups));
+                $query->whereNotIn(DB::raw('LOWER(file_type)'), $known);
+            } elseif (array_key_exists($selectedFormat, $formatGroups)) {
+                $query->whereIn(DB::raw('LOWER(file_type)'), $formatGroups[$selectedFormat]);
+            } else {
+                $query->whereRaw('LOWER(file_type) = ?', [$selectedFormat]);
+            }
         }
 
         if ($selectedRoom === 'general') {
@@ -132,6 +155,7 @@ class LearningModuleController extends Controller
             'rooms' => $rooms,
             'search' => $search,
             'selectedCategory' => $selectedCategory,
+            'selectedFormat' => $selectedFormat,
             'selectedRoom' => (string) ($selectedRoom ?? ''),
             'canManage' => $this->canManageAny($user),
             'isModuleOnly' => $user->isModuleOnly(),

@@ -123,7 +123,7 @@
                 @if ($selectedFolder !== '')
                     <input type="hidden" name="folder" value="{{ $selectedFolder }}">
                 @endif
-                <div class="md:col-span-5">
+                <div class="md:col-span-4">
                     <input
                         type="text"
                         name="q"
@@ -132,8 +132,21 @@
                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-yellow-400"
                     >
                 </div>
-                <div class="md:col-span-3">
-                    <select name="category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400">
+                <div class="md:col-span-2">
+                    <select name="format" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
+                        <option value="">Semua Format</option>
+                        <option value="pdf" @selected($selectedFormat === 'pdf')>PDF (.pdf)</option>
+                        <option value="excel" @selected($selectedFormat === 'excel')>Excel &amp; CSV (.xlsx/.csv)</option>
+                        <option value="ppt" @selected($selectedFormat === 'ppt')>PowerPoint (.pptx/.ppt)</option>
+                        <option value="word" @selected($selectedFormat === 'word')>Word (.docx/.doc)</option>
+                        <option value="video" @selected($selectedFormat === 'video')>Video (.mp4/.webm/.wmv)</option>
+                        <option value="image" @selected($selectedFormat === 'image')>Gambar (.jpg/.png)</option>
+                        <option value="archive" @selected($selectedFormat === 'archive')>Arsip (.zip/.rar)</option>
+                        <option value="other" @selected($selectedFormat === 'other')>Lainnya (.txt/.exe/dll)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <select name="category" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
                         <option value="">Semua Kategori</option>
                         @foreach ($categories as $cat)
                             <option value="{{ $cat }}" @selected($selectedCategory === $cat)>{{ $cat }}</option>
@@ -141,7 +154,7 @@
                     </select>
                 </div>
                 <div class="md:col-span-2">
-                    <select name="room" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400">
+                    <select name="room" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-yellow-400 cursor-pointer">
                         <option value="">Semua Sumber</option>
                         <option value="general" @selected($selectedRoom === 'general')>Lintas Satuan</option>
                         @foreach ($rooms as $r)
@@ -153,7 +166,7 @@
                     <button type="submit" class="flex-1 py-2.5 px-3 rounded-xl sal-btn-gradient font-bold text-xs cursor-pointer">
                         Filter
                     </button>
-                    @if ($search !== '' || $selectedCategory !== '' || $selectedRoom !== '' || $selectedBidang !== '' || $selectedFolder !== '')
+                    @if ($search !== '' || $selectedCategory !== '' || $selectedFormat !== '' || $selectedRoom !== '' || $selectedBidang !== '' || $selectedFolder !== '')
                         <a href="{{ route('modules.index') }}" class="py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 hover:border-yellow-400 flex items-center">
                             Reset
                         </a>
