@@ -539,6 +539,12 @@ class LearningModuleController extends Controller
             user: $user,
         );
 
+        if ($request->input('redirect_to') === 'back') {
+            return redirect()
+                ->back()
+                ->with('status', sprintf('Modul pembelajaran "%s" berhasil dihapus.', $title));
+        }
+
         return redirect()
             ->route('modules.manage')
             ->with('status', sprintf('Modul pembelajaran "%s" berhasil dihapus.', $title));

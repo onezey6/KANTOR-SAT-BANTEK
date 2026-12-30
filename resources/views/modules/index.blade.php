@@ -259,6 +259,32 @@
                                 <a href="{{ route('modules.download', $mod) }}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition">
                                     Unduh
                                 </a>
+                                @if ($mod->canBeManagedBy(auth()->user()))
+                                    <form
+                                        method="POST"
+                                        action="{{ route('modules.destroy', $mod) }}"
+                                        onsubmit="return confirm('Yakin ingin menghapus modul ini?')"
+                                        class="shrink-0"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="redirect_to" value="back">
+                                        <button
+                                            type="submit"
+                                            title="Hapus Modul"
+                                            aria-label="Hapus Modul {{ $mod->title }}"
+                                            class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 hover:text-rose-200 transition cursor-pointer flex items-center justify-center"
+                                        >
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M3 6h18"/>
+                                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                                <line x1="10" x2="10" y1="11" y2="17"/>
+                                                <line x1="14" x2="14" y1="11" y2="17"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </div>
                     </article>
