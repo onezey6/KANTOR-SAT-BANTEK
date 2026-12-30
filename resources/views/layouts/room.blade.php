@@ -18,6 +18,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? $room->name }} — Sistem Komando Kantor</title>
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/logo-satuan.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 relative overflow-x-hidden">
