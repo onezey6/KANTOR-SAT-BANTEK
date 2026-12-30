@@ -98,12 +98,14 @@ fi
 
 cd "${APP_DIR}"
 
-# Buat database & user MariaDB
+# Buat / sinkronkan database & user MariaDB
 systemctl enable --now mariadb
 mariadb -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 if [ ! -f "${APP_DIR}/.env" ]; then
-    mariadb -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';"
+    mariadb -e "CREATE OR REPLACE USER '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';"
+    mariadb -e "CREATE OR REPLACE USER '${DB_USER}'@'127.0.0.1' IDENTIFIED BY '${DB_PASS}';"
     mariadb -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';"
+    mariadb -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'127.0.0.1';"
     mariadb -e "FLUSH PRIVILEGES;"
 fi
 
