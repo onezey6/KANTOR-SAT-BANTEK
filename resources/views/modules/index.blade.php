@@ -62,7 +62,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold text-slate-50">Katalog Materi &amp; SOP Satuan Bantek</h1>
-                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Pilih bidang (**Den Bang**, **Den Bantis**, atau **Peraturan**) lalu buka folder materi yang ingin dipelajari.</p>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Pilih bidang (<strong class="text-slate-200 font-semibold">Den Bang</strong>, <strong class="text-slate-200 font-semibold">Den Bantis</strong>, atau <strong class="text-slate-200 font-semibold">Peraturan</strong>) lalu buka folder materi yang ingin dipelajari.</p>
                 </div>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs text-emerald-300 self-start">
                     {{ $modules->total() }} Materi Ditampilkan
