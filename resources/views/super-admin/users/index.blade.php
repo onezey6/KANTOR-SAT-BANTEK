@@ -222,6 +222,13 @@
                                                             {{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                         </button>
                                                     </form>
+                                                    <form method="POST" action="{{ route('super-admin.users.destroy', $u) }}" onsubmit="return confirm('Hapus permanen akun {{ $u->username }}?')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 cursor-pointer">
+                                                            Hapus
+                                                        </button>
+                                                    </form>
                                                 @endif
                                             </div>
                                         </td>

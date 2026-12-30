@@ -105,6 +105,7 @@ Route::prefix('super-admin')
         Route::get('/users/{user}/edit', [SuperAdminUserController::class, 'edit'])->whereNumber('user')->name('users.edit');
         Route::put('/users/{user}', [SuperAdminUserController::class, 'update'])->whereNumber('user')->name('users.update');
         Route::post('/users/{user}/toggle', [SuperAdminUserController::class, 'toggle'])->whereNumber('user')->name('users.toggle');
+        Route::delete('/users/{user}', [SuperAdminUserController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
     });
 
 /*

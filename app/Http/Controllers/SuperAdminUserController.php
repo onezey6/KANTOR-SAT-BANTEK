@@ -263,6 +263,30 @@ class SuperAdminUserController extends Controller
         return back()->with('status', "Status akun {$user->username} kini ".($user->is_active ? 'Aktif' : 'Nonaktif').'.');
     }
 
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        abort_if($request->user()?->id === $user->id, 422, 'Tidak dapat menghapus akun yang sedang Anda gunakan.');
+
+        $username = $user->username;
+        $name = $user->name;
+        $roomId = $user->room_id;
+        $userId = $user->id;
+
+        $user->delete();
+
+        AuditLogger::log(
+            action: 'delete',
+            tableName: 'users',
+            recordId: $userId,
+            description: sprintf('Super Admin menghapus akun %s (%s)', $name, $username),
+            roomId: $roomId,
+        );
+
+        return redirect()
+            ->route('super-admin.users.index')
+            ->with('status', "Akun {$username} berhasil dihapus.");
+    }
+
     public function exportPdf(): Response
     {
         $rooms = Room::query()->orderBy('id')->get();

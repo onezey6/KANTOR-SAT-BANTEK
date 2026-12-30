@@ -86,5 +86,39 @@ class SuperAdminUserManagementTest extends TestCase
             'username' => 'staf_keu_2',
             'password' => 'Password#123',
         ])->assertRedirect(route('rooms.dashboard', ['room' => 'ops']));
+
+        // Edit superadmin dengan NRP yang sama dengan akun modul tidak error 500
+        User::query()->create([
+            'name' => 'Zey Modul',
+            'username' => 'ZEY MODUL',
+            'password' => Hash::make('03041275'),
+            'role' => User::ROLE_MODUL,
+            'nip' => '03041275',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->put(route('super-admin.users.update', $superAdmin), [
+                'name' => 'zey',
+                'username' => 'superadmin',
+                'role' => User::ROLE_SUPER_ADMIN,
+                'rank' => 'Mayor',
+                'nrp' => '03041275',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('super-admin.users.index'));
+
+        $this->assertSame('03041275', $superAdmin->fresh()?->nip);
+
+        // Super Admin dapat menghapus user lain, tetapi tidak dapat menghapus diri sendiri
+        $this->actingAs($superAdmin)
+            ->delete(route('super-admin.users.destroy', $superAdmin))
+            ->assertStatus(422);
+
+        $this->actingAs($superAdmin)
+            ->delete(route('super-admin.users.destroy', $created))
+            ->assertRedirect(route('super-admin.users.index'));
+
+        $this->assertDatabaseMissing('users', ['id' => $created->id]);
     }
 }
