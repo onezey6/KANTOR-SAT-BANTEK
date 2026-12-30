@@ -146,15 +146,15 @@
 
             <!-- Daftar User -->
             <section class="lg:col-span-8 space-y-4">
-                <form method="GET" action="{{ route('super-admin.users.index') }}" class="p-4 rounded-2xl sal-card grid grid-cols-1 sm:grid-cols-4 gap-3">
-                    <input type="text" name="q" value="{{ $search }}" placeholder="Cari nama / username / NRP..." class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100">
-                    <select name="room_id" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100">
+                <form id="user-filter-form" method="GET" action="{{ route('super-admin.users.index') }}" class="p-4 rounded-2xl sal-card grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input id="user-filter-q" type="text" name="q" value="{{ $search }}" placeholder="Cari nama / username / NRP..." autocomplete="off" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100">
+                    <select id="user-filter-room" name="room_id" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100">
                         <option value="0">Semua Ruangan</option>
                         @foreach ($rooms as $r)
                             <option value="{{ $r->id }}" @selected($selectedRoom === $r->id)>{{ $r->code }} — {{ $r->name }}</option>
                         @endforeach
                     </select>
-                    <select name="role" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100">
+                    <select id="user-filter-role" name="role" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100">
                         <option value="">Semua Peran</option>
                         <option value="super_admin" @selected($selectedRole === 'super_admin')>Super Admin</option>
                         <option value="admin_ruang" @selected($selectedRole === 'admin_ruang')>Admin Ruangan</option>
@@ -167,7 +167,7 @@
                     </div>
                 </form>
 
-                <div class="rounded-2xl sal-card overflow-hidden">
+                <div id="users-table-wrap" class="rounded-2xl sal-card overflow-hidden transition-opacity duration-150">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-950/80 text-slate-400 border-b border-yellow-400/15">
@@ -271,6 +271,62 @@
             roleSel.addEventListener('change', syncFields);
             roomSel.addEventListener('change', syncFields);
             syncFields();
+
+            const filterForm = document.getElementById('user-filter-form');
+            const filterQ = document.getElementById('user-filter-q');
+            const filterRoom = document.getElementById('user-filter-room');
+            const filterRole = document.getElementById('user-filter-role');
+            const tableWrap = document.getElementById('users-table-wrap');
+
+            if (filterForm && filterQ && filterRoom && filterRole && tableWrap) {
+                let debounceTimer = null;
+                let activeController = null;
+
+                async function applyLiveFilter() {
+                    if (activeController) {
+                        activeController.abort();
+                    }
+                    activeController = new AbortController();
+
+                    const params = new URLSearchParams(new FormData(filterForm));
+                    const url = filterForm.action + '?' + params.toString();
+                    tableWrap.style.opacity = '0.55';
+
+                    try {
+                        const res = await fetch(url, {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            credentials: 'same-origin',
+                            signal: activeController.signal,
+                        });
+                        if (!res.ok) return;
+                        const html = await res.text();
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const nextWrap = doc.getElementById('users-table-wrap');
+                        if (nextWrap) {
+                            tableWrap.innerHTML = nextWrap.innerHTML;
+                            history.replaceState(null, '', url);
+                        }
+                    } catch (e) {
+                        if (e.name !== 'AbortError') {
+                            filterForm.submit();
+                        }
+                    } finally {
+                        tableWrap.style.opacity = '1';
+                    }
+                }
+
+                filterQ.addEventListener('input', () => {
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(applyLiveFilter, 250);
+                });
+                filterRoom.addEventListener('change', applyLiveFilter);
+                filterRole.addEventListener('change', applyLiveFilter);
+                filterForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    clearTimeout(debounceTimer);
+                    applyLiveFilter();
+                });
+            }
         })();
     </script>
 </body>
