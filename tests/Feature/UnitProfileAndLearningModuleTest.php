@@ -531,4 +531,113 @@ class UnitProfileAndLearningModuleTest extends TestCase
             ->assertOk()
             ->assertDontSee('Data Penjualan Sample');
     }
+
+    public function test_module_show_renders_inline_previews_for_legacy_doc_ppt_and_xls_files(): void
+    {
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+
+        // 1. Legacy .doc (OLE2-like binary with UTF-16LE & ASCII text)
+        $docBinary = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".str_repeat("\x00", 32)
+            .mb_convert_encoding("SILABUS ALSUS OCULUS KAMERA MINI SURVEILLANCE\r\n", 'UTF-16LE', 'UTF-8')
+            ."Materi Pengintaian Taktis Satuan Bantek\r\n";
+        Storage::disk('local')->put('learning-modules/silabus-alsus.doc', $docBinary);
+
+        $docModule = LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Silabus Alsus Kamera Mini',
+            'slug' => 'silabus-alsus-kamera-mini',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'folder_name' => '1.1. DIKBANGPES SAT BANTEK 2025',
+            'category' => 'Pembinaan & Disiplin',
+            'file_path' => 'learning-modules/silabus-alsus.doc',
+            'original_name' => 'silabus-alsus.doc',
+            'file_type' => 'doc',
+            'file_size' => strlen($docBinary),
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        // 2. RTF-disguised .doc
+        $rtfContent = '{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}Panduan Operasi RTF Bantek\\par Baris Kedua Materi\\par}';
+        Storage::disk('local')->put('learning-modules/panduan-rtf.doc', $rtfContent);
+
+        $rtfModule = LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Panduan Operasi RTF',
+            'slug' => 'panduan-operasi-rtf',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'category' => 'SOP & Prosedur',
+            'file_path' => 'learning-modules/panduan-rtf.doc',
+            'original_name' => 'panduan-rtf.doc',
+            'file_type' => 'doc',
+            'file_size' => strlen($rtfContent),
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        // 3. Legacy .ppt with TextCharsAtom (0x0FA0) + Slide boundary (0x03EE)
+        $slide1Text = mb_convert_encoding("Paparan Kamera Mini Oculus\rPengenalan Perangkat", 'UTF-16LE', 'UTF-8');
+        $pptBinary = pack('vvV', 0x0000, 0x0FA0, strlen($slide1Text)).$slide1Text
+            .pack('vvV', 0x000F, 0x03EE, 0);
+        Storage::disk('local')->put('learning-modules/paparan-alsus.ppt', $pptBinary);
+
+        $pptModule = LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Paparan Alsus PPT',
+            'slug' => 'paparan-alsus-ppt',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'category' => 'Teknis Bantek',
+            'file_path' => 'learning-modules/paparan-alsus.ppt',
+            'original_name' => 'paparan-alsus.ppt',
+            'file_type' => 'ppt',
+            'file_size' => strlen($pptBinary),
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        // 4. Legacy .xls (binary with readable text)
+        $xlsBinary = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".str_repeat("\x00", 32)
+            ."Daftar Inventaris Kamera Mini\nUnit Den Bang";
+        Storage::disk('local')->put('learning-modules/rekap-alsus.xls', $xlsBinary);
+
+        $xlsModule = LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'Rekap Alsus XLS',
+            'slug' => 'rekap-alsus-xls',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'category' => 'Senpi & Logistik',
+            'file_path' => 'learning-modules/rekap-alsus.xls',
+            'original_name' => 'rekap-alsus.xls',
+            'file_type' => 'xls',
+            'file_size' => strlen($xlsBinary),
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('modules.show', $docModule))
+            ->assertOk()
+            ->assertSee('SILABUS ALSUS OCULUS KAMERA MINI SURVEILLANCE')
+            ->assertSee('Materi Pengintaian Taktis Satuan Bantek');
+
+        $this->actingAs($superAdmin)
+            ->get(route('modules.show', $rtfModule))
+            ->assertOk()
+            ->assertSee('Panduan Operasi RTF Bantek')
+            ->assertSee('Baris Kedua Materi');
+
+        $this->actingAs($superAdmin)
+            ->get(route('modules.show', $pptModule))
+            ->assertOk()
+            ->assertSee('SLIDE 1')
+            ->assertSee('Paparan Kamera Mini Oculus')
+            ->assertSee('Pengenalan Perangkat');
+
+        $this->actingAs($superAdmin)
+            ->get(route('modules.show', $xlsModule))
+            ->assertOk()
+            ->assertSee('Daftar Inventaris Kamera Mini')
+            ->assertSee('Unit Den Bang');
+    }
 }
