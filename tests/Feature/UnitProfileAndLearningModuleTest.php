@@ -467,4 +467,27 @@ class UnitProfileAndLearningModuleTest extends TestCase
             ->assertSee('Materi DF Aktif 01')
             ->assertSee('Panduan GAXG');
     }
+
+    public function test_public_portal_exposes_security_headers_seo_tags_and_markdown_negotiation(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')
+            ->assertHeader('Vary', 'Accept')
+            ->assertSee('application/ld+json', false)
+            ->assertSee('rel="canonical"', false)
+            ->assertSee('property="og:title"', false);
+
+        $this->assertNotEmpty($response->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString('/llms.txt', (string) $response->headers->get('Link'));
+
+        $mdResponse = $this->withHeaders(['Accept' => 'text/markdown'])->get('/');
+        $mdResponse->assertOk()
+            ->assertHeader('Vary', 'Accept');
+        $this->assertStringStartsWith('text/markdown', (string) $mdResponse->headers->get('Content-Type'));
+        $mdResponse->assertSee('# Satuan Bantuan Teknis Pasukan Gegana');
+    }
 }

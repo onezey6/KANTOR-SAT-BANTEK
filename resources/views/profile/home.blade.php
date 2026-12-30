@@ -4,7 +4,69 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Satuan Bantuan Teknis Pasukan Gegana — Profil Resmi &amp; Modul Pembelajaran</title>
+    <title>Satuan Bantuan Teknis Pasukan Gegana — Profil &amp; Modul</title>
+    <meta name="description" content="Portal resmi Satuan Bantuan Teknis Pasukan Gegana Korps Brimob Polri: profil satuan, tugas Den Bantis dan Den Bang, serta pustaka modul pembelajaran.">
+    <link rel="canonical" href="{{ url('/') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:title" content="Satuan Bantuan Teknis Pasukan Gegana — Profil &amp; Modul">
+    <meta property="og:description" content="Portal resmi Satuan Bantuan Teknis Pasukan Gegana Korps Brimob Polri: profil satuan, tugas Den Bantis dan Den Bang, serta pustaka modul pembelajaran.">
+    <meta property="og:image" content="{{ asset('assets/images/logo-satuan.png') }}">
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    '@id' => url('/').'#organization',
+                    'name' => $unitOverview['official_name'],
+                    'alternateName' => $unitOverview['short_name'],
+                    'url' => url('/'),
+                    'logo' => asset('assets/images/logo-satuan.png'),
+                    'description' => $unitOverview['role_summary'],
+                    'sameAs' => array_values(array_map(fn ($s) => $s['url'], array_slice($unitOverview['social_links'], 0, 5))),
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => url('/').'#website',
+                    'url' => url('/'),
+                    'name' => $unitOverview['official_name'],
+                    'inLanguage' => 'id-ID',
+                    'publisher' => ['@id' => url('/').'#organization'],
+                ],
+                [
+                    '@type' => 'FAQPage',
+                    'mainEntity' => [
+                        [
+                            '@type' => 'Question',
+                            'name' => 'Apa itu Satuan Bantuan Teknis Pasukan Gegana?',
+                            'acceptedAnswer' => [
+                                '@type' => 'Answer',
+                                'text' => $unitOverview['role_summary'],
+                            ],
+                        ],
+                        [
+                            '@type' => 'Question',
+                            'name' => 'Apa saja detasemen jajaran di bawah Satuan Bantuan Teknis?',
+                            'acceptedAnswer' => [
+                                '@type' => 'Answer',
+                                'text' => 'Satuan Bantuan Teknis membawahi Detasemen Bantuan Teknis & Taktis (Den Bantis) dan Detasemen Pengembangan (Den Bang).',
+                            ],
+                        ],
+                        [
+                            '@type' => 'Question',
+                            'name' => 'Bagaimana cara mengakses modul pembelajaran Satuan Bantek?',
+                            'acceptedAnswer' => [
+                                '@type' => 'Answer',
+                                'text' => 'Personel terdaftar dapat masuk melalui halaman Login Pustaka Modul menggunakan Nama Lengkap dan NRP yang terhubung dengan data SDM.',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+    </script>
     <link rel="icon" type="image/png" href="{{ asset('assets/images/logo-satuan.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('assets/images/logo-satuan.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1653,6 +1715,37 @@
                     </a>
                 @endforeach
             </div>
+        </div>
+    </section>
+
+    {{-- PERTANYAAN UMUM (FAQ) --}}
+    <section id="faq" class="bg-[#030f0b] border-t border-emerald-500/15 py-12 text-slate-200">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+            <div class="text-center space-y-1 mb-6">
+                <span class="font-mono-tech text-[11px] font-bold uppercase tracking-widest text-yellow-300">Informasi Singkat</span>
+                <h2 class="font-prestige text-xl sm:text-2xl font-extrabold text-white">Pertanyaan Umum Satuan Bantek</h2>
+            </div>
+            <details class="group rounded-xl bg-slate-950/75 border border-emerald-500/25 p-4">
+                <summary class="cursor-pointer font-bold text-sm sm:text-base text-white flex items-center justify-between gap-3">
+                    <span>Apa itu Satuan Bantuan Teknis Pasukan Gegana?</span>
+                    <span class="text-yellow-300 font-mono-tech text-xs">+</span>
+                </summary>
+                <p class="mt-2.5 text-sm text-slate-300 leading-relaxed">{{ $unitOverview['role_summary'] }}</p>
+            </details>
+            <details class="group rounded-xl bg-slate-950/75 border border-emerald-500/25 p-4">
+                <summary class="cursor-pointer font-bold text-sm sm:text-base text-white flex items-center justify-between gap-3">
+                    <span>Apa saja detasemen jajaran di bawah Satuan Bantuan Teknis?</span>
+                    <span class="text-yellow-300 font-mono-tech text-xs">+</span>
+                </summary>
+                <p class="mt-2.5 text-sm text-slate-300 leading-relaxed">Satuan Bantuan Teknis membawahi dua detasemen utama: Detasemen Bantuan Teknis &amp; Taktis (Den Bantis) dan Detasemen Pengembangan (Den Bang).</p>
+            </details>
+            <details class="group rounded-xl bg-slate-950/75 border border-emerald-500/25 p-4">
+                <summary class="cursor-pointer font-bold text-sm sm:text-base text-white flex items-center justify-between gap-3">
+                    <span>Bagaimana cara mengakses modul pembelajaran Satuan Bantek?</span>
+                    <span class="text-yellow-300 font-mono-tech text-xs">+</span>
+                </summary>
+                <p class="mt-2.5 text-sm text-slate-300 leading-relaxed">Personel terdaftar dapat masuk melalui halaman Login Pustaka Modul menggunakan Nama Lengkap dan NRP personel yang tersinkronisasi dari Ruang SDM.</p>
+            </details>
         </div>
     </section>
 

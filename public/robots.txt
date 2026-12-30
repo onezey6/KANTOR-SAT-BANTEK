@@ -1,2 +1,38 @@
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /super-admin
+Disallow: /ruang
+Disallow: /login
+Disallow: /modul/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /super-admin
+Disallow: /ruang
+Disallow: /login
+Disallow: /modul/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /super-admin
+Disallow: /ruang
+Disallow: /login
+Disallow: /modul/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /super-admin
+Disallow: /ruang
+Disallow: /login
+Disallow: /modul/
+
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /super-admin
+Disallow: /ruang
+Disallow: /login
+Disallow: /modul/
+
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+Sitemap: https://satbantek.cloud/sitemap.xml

@@ -1,0 +1,21 @@
+# Satuan Bantuan Teknis Pasukan Gegana (Sat Bantek Pasgegana)
+
+> Portal resmi informasi satuan, struktur organisasi (Den Bantis & Den Bang), dan pustaka modul pembelajaran Satuan Bantuan Teknis Pasukan Gegana Korps Brimob Polri.
+
+## Identitas Satuan
+- **Nama Resmi**: Satuan Bantuan Teknis Pasukan Gegana
+- **Komando Induk**: Pasukan Gegana Korps Brimob Polri
+- **Alamat Mako**: Jl. Komjen. Pol. M. Jasin, Kelapadua, Depok, Jawa Barat
+- **Motto Satuan**: Setia, Tabah, Waspada (*Satya Acitya Lokatara*)
+- **Domain Resmi**: https://satbantek.cloud/
+
+## Detasemen Jajaran
+- **Den Bantis (Detasemen Bantuan Teknis & Taktis)**: Dukungan operasional teknis dan taktis, recon, Drone Intai, Direction Finder (DF), Surveillance, infiltrasi darat-udara-air, Penembak Jitu (Sharp Shooter), dan evakuasi darurat Force Majeure.
+- **Den Bang (Detasemen Pengembangan)**: Penelitian, pengkajian metode & taktik, penyusunan SOP teknis, adaptasi/modifikasi inovasi teknologi peralatan, serta uji kelayakan Almatsus.
+
+## Halaman Penting
+- [Beranda & Profil Satuan](https://satbantek.cloud/): Informasi resmi satuan, visi misi, tunggul, galeri mako, kanal media sosial resmi, dan pratinjau modul pembelajaran.
+- [Portal Pustaka Modul](https://satbantek.cloud/modul/login): Akses modul pembelajaran (Den Bang, Den Bantis, Peraturan) khusus personel terdaftar.
+
+## Kebijakan Sitasi
+Informasi publik pada halaman beranda boleh dikutip dengan mencantumkan sumber resmi **Satuan Bantuan Teknis Pasukan Gegana (satbantek.cloud)**. Area operasional internal (`/ruang`, `/super-admin`) bersifat tertutup dan tidak untuk diindeks.

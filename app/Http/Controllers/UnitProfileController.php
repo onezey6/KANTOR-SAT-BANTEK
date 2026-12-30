@@ -8,6 +8,8 @@ use App\Models\LearningModule;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class UnitProfileController extends Controller
@@ -15,7 +17,7 @@ class UnitProfileController extends Controller
     /**
      * Render the public Satuan Bantuan Teknis Pasukan Gegana profile portal.
      */
-    public function index(Request $request): View
+    public function index(Request $request): Response|View
     {
         /** @var User|null $user */
         $user = $request->user();
@@ -335,14 +337,68 @@ class UnitProfileController extends Controller
             'linktree_url' => 'https://linktr.ee/satuanbantuanteknis',
         ];
 
-        return view('profile.home', [
-            'rooms' => $rooms,
-            'modules' => $modules,
-            'categories' => LearningModule::CATEGORIES,
-            'unitOverview' => $unitOverview,
-            'dashboardUrl' => $dashboardUrl,
-            'dashboardLabel' => $dashboardLabel,
-            'isModuleOnly' => $user?->isModuleOnly() ?? false,
-        ]);
+        $linkHeader = '</llms.txt>; rel="describedby", </>; rel="alternate"; type="text/markdown"';
+
+        if (str_contains(strtolower((string) $request->header('Accept', '')), 'text/markdown')) {
+            $markdown = $this->buildMarkdownProfile($unitOverview, $modules);
+
+            return response($markdown, 200, [
+                'Content-Type' => 'text/markdown; charset=utf-8',
+                'Vary' => 'Accept',
+                'Link' => $linkHeader,
+            ]);
+        }
+
+        return response()
+            ->view('profile.home', [
+                'rooms' => $rooms,
+                'modules' => $modules,
+                'categories' => LearningModule::CATEGORIES,
+                'unitOverview' => $unitOverview,
+                'dashboardUrl' => $dashboardUrl,
+                'dashboardLabel' => $dashboardLabel,
+                'isModuleOnly' => $user?->isModuleOnly() ?? false,
+            ])
+            ->header('Vary', 'Accept')
+            ->header('Link', $linkHeader);
+    }
+
+    /**
+     * Build a clean Markdown representation of the public unit profile for AI agents.
+     *
+     * @param  array<string, mixed>  $unitOverview
+     * @param  Collection<int, LearningModule>  $modules
+     */
+    private function buildMarkdownProfile(array $unitOverview, Collection $modules): string
+    {
+        $lines = [
+            '# '.$unitOverview['official_name'],
+            '',
+            '> '.$unitOverview['role_summary'],
+            '',
+            '- **Komando Induk**: '.$unitOverview['parent_command'],
+            '- **Lokasi Mako**: '.$unitOverview['location'],
+            '- **Motto**: '.$unitOverview['motto'].' ('.$unitOverview['emblem_motto'].')',
+            '- **Komandan Satuan**: '.$unitOverview['commander']['name'].' ('.$unitOverview['commander']['title'].')',
+            '',
+            '## Visi & Misi',
+            '- **Visi**: '.$unitOverview['visi'],
+            '- **Misi**: '.$unitOverview['misi'],
+            '',
+            '## Detasemen Jajaran',
+        ];
+
+        foreach ($unitOverview['detasemen'] as $det) {
+            $lines[] = '### '.$det['nama'].' ('.$det['pasal'].')';
+            $lines[] = $det['ringkasan'];
+        }
+
+        $lines[] = '';
+        $lines[] = '## Modul Pembelajaran Publik ('.$modules->count().' Terbaru)';
+        foreach ($modules as $mod) {
+            $lines[] = '- **'.$mod->title.'** ('.($mod->bidang ?? LearningModule::BIDANG_DEN_BANG).' / '.$mod->category.')';
+        }
+
+        return implode("\n", $lines)."\n";
     }
 }
