@@ -34,17 +34,31 @@
             mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 85%);
             -webkit-mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 85%);
         }
+        @keyframes softFadeRise {
+            0% { opacity: 0; transform: translate3d(0, 20px, 0) scale3d(0.985, 0.985, 1); filter: blur(3px); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); filter: blur(0px); }
+        }
+        @keyframes gentleLogoFloat {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            50% { transform: translate3d(0, -5px, 0); }
+        }
+        .soft-enter-1 { animation: softFadeRise 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .soft-enter-2 { animation: softFadeRise 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; }
+        .gentle-logo { animation: gentleLogoFloat 6.5s ease-in-out infinite; will-change: transform; }
+        @media (prefers-reduced-motion: reduce) {
+            .soft-enter-1, .soft-enter-2, .gentle-logo { animation: none; }
+        }
     </style>
 </head>
 <body class="text-slate-100 antialiased selection:bg-amber-400/25 selection:text-amber-200 relative">
     <div class="module-grid-bg" aria-hidden="true"></div>
 
     <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center px-4 py-10">
-        <header class="w-full max-w-lg flex flex-col items-center text-center mb-6 space-y-2.5">
+        <header class="soft-enter-1 w-full max-w-lg flex flex-col items-center text-center mb-6 space-y-2.5">
             <img
                 src="{{ asset('assets/images/logo-satuan.png') }}"
                 alt="Logo Satya Acitya Lokatara"
-                class="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.75)]"
+                class="gentle-logo w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.75)]"
             >
             <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono-hud text-[11px] font-bold text-yellow-300 uppercase tracking-wider">
                 AKSES TERBATAS &bull; KHUSUS MENU MODUL
@@ -57,7 +71,7 @@
             </p>
         </header>
 
-        <section class="relative max-w-md w-full bg-[#061812]/90 backdrop-blur-md border border-amber-400/30 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.72)] overflow-hidden">
+        <section class="soft-enter-2 relative max-w-md w-full bg-[#061812]/90 backdrop-blur-md border border-amber-400/30 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.72)] overflow-hidden transition-shadow duration-500 hover:shadow-[0_28px_72px_rgba(0,0,0,0.78),0_0_28px_rgba(16,185,129,0.14)]">
             <div class="h-[2.5px] w-full bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-500"></div>
 
             <div class="px-6 py-3 border-b border-amber-400/15 bg-black/25 flex items-center justify-between gap-2 text-[11px] font-mono-hud">

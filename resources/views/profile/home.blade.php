@@ -46,29 +46,45 @@
             color: transparent;
         }
 
-        /* Floating Navbar Sliding Pill + Tactical Mascot Beacon */
+        /* Floating Navbar Sliding Pill + Tactical Mascot Beacon (Fluid Silk Physics) */
+        #floating-navbar {
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            transition:
+                background-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #floating-navbar.is-scrolled {
+            background-color: rgba(3, 18, 13, 0.94);
+            border-color: rgba(250, 204, 21, 0.42);
+            box-shadow: 0 14px 38px rgba(0, 0, 0, 0.62), 0 0 24px rgba(16, 185, 129, 0.14);
+        }
         #nav-pill-slider {
-            transition: transform 0.38s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.32s cubic-bezier(0.34, 1.45, 0.64, 1);
+            transition:
+                transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.44s cubic-bezier(0.22, 1, 0.36, 1);
             background: linear-gradient(135deg, #10b981 0%, #ca8a04 100%);
-            box-shadow: 0 0 22px rgba(16, 185, 129, 0.45), 0 0 12px rgba(250, 204, 21, 0.35);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.40), 0 0 10px rgba(250, 204, 21, 0.30);
         }
         #nav-beacon {
-            transition: transform 0.42s cubic-bezier(0.34, 1.45, 0.64, 1);
+            transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
         #nav-beacon img {
-            animation: beaconBob 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+            animation: beaconBob 3.8s ease-in-out infinite;
             will-change: transform;
         }
         @keyframes beaconBob {
             0%, 100% { transform: translate3d(0, 0, 0); }
-            50% { transform: translate3d(0, -3px, 0); }
+            50% { transform: translate3d(0, -2.5px, 0); }
         }
 
-        /* Emblem Levitation, Radar Rings & Contour Drift (GPU-Composited) */
+        /* Emblem Levitation, Radar Rings & Ambient Aurora Breathing (GPU-Composited) */
         @keyframes floatCrest {
-            0%, 100% { transform: translate3d(0, 0, 0); }
-            50% { transform: translate3d(0, -10px, 0); }
+            0%, 100% { transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+            50% { transform: translate3d(0, -7px, 0) scale3d(1.018, 1.018, 1); }
         }
         @keyframes spinRadarSlow {
             from { transform: rotate(0deg) translateZ(0); }
@@ -79,39 +95,51 @@
             to { transform: rotate(0deg) translateZ(0); }
         }
         @keyframes pulseCrestHalo {
-            0%, 100% { opacity: 0.45; transform: scale3d(1, 1, 1); }
-            50% { opacity: 0.85; transform: scale3d(1.07, 1.07, 1); }
+            0%, 100% { opacity: 0.42; transform: scale3d(0.98, 0.98, 1); }
+            50% { opacity: 0.78; transform: scale3d(1.08, 1.08, 1); }
+        }
+        @keyframes auroraDrift {
+            0%, 100% { transform: translate3d(0, 0, 0) scale3d(1, 1, 1); opacity: 0.75; }
+            50% { transform: translate3d(24px, -18px, 0) scale3d(1.06, 1.06, 1); opacity: 1; }
         }
         .animate-float-crest {
-            animation: floatCrest 5.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+            animation: floatCrest 7.2s ease-in-out infinite;
             will-change: transform;
         }
         .animate-radar-slow {
-            animation: spinRadarSlow 28s linear infinite;
+            animation: spinRadarSlow 42s linear infinite;
             will-change: transform;
         }
         .animate-radar-rev {
-            animation: spinRadarRev 22s linear infinite;
+            animation: spinRadarRev 32s linear infinite;
             will-change: transform;
         }
         .animate-crest-halo {
-            animation: pulseCrestHalo 4.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+            animation: pulseCrestHalo 6.2s ease-in-out infinite;
             will-change: transform, opacity;
         }
+        .hero-aurora-orb {
+            animation: auroraDrift 16s ease-in-out infinite;
+            will-change: transform, opacity;
+        }
+        #hero-crest-stage {
+            transition: transform 0.2s ease-out;
+            will-change: transform;
+        }
 
-        /* Opsi 5 Upgraded: Smooth 60-120fps Laser Engrave + Wave Breathing + GPU Spotlight */
+        /* Smooth Laser Engrave + Gentle Organic Wave Breathing + GPU Spotlight */
         @keyframes heroLaserStroke {
             0% {
                 stroke-dashoffset: 980;
                 stroke-opacity: 0.95;
             }
-            72% {
+            75% {
                 stroke-dashoffset: 0;
-                stroke-opacity: 0.95;
+                stroke-opacity: 0.9;
             }
             100% {
                 stroke-dashoffset: 0;
-                stroke-opacity: 0.42;
+                stroke-opacity: 0.36;
             }
         }
         @keyframes heroLaserFillFade {
@@ -119,8 +147,8 @@
             100% { opacity: 1; }
         }
         @keyframes heroWaveSmooth {
-            0%, 100% { transform: translate3d(0, 0px, 0); }
-            50% { transform: translate3d(0, -6px, 0); }
+            0%, 100% { transform: translate3d(0, 0px, 0); opacity: 0.94; }
+            50% { transform: translate3d(0, -3.5px, 0); opacity: 1; }
         }
         .hero-laser-stroke {
             font-family: 'Cinzel', Georgia, serif;
@@ -128,12 +156,12 @@
             letter-spacing: 0.06em;
             fill: none;
             stroke: url(#heroLaserGoldGrad);
-            stroke-width: 1.75;
+            stroke-width: 1.6;
             stroke-linecap: round;
             stroke-linejoin: round;
             stroke-dasharray: 980;
             stroke-dashoffset: 980;
-            animation: heroLaserStroke 2.35s cubic-bezier(0.37, 0, 0.2, 1) 0.1s forwards;
+            animation: heroLaserStroke 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
             will-change: stroke-dashoffset, stroke-opacity;
         }
         .hero-laser-fill {
@@ -142,21 +170,22 @@
             letter-spacing: 0.06em;
             fill: #ffffff;
             opacity: 0;
-            animation: heroLaserFillFade 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+            animation: heroLaserFillFade 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.85s forwards;
             will-change: opacity;
         }
         .hero-wave-word {
             display: inline-block;
-            will-change: transform;
+            will-change: transform, opacity;
             backface-visibility: hidden;
             transform: translate3d(0, 0, 0);
-            animation: heroWaveSmooth 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+            animation: heroWaveSmooth 5.8s ease-in-out infinite;
         }
         /* Pause off-screen Hero animations while scrolling lower sections */
         .hero-paused .animate-float-crest,
         .hero-paused .animate-radar-slow,
         .hero-paused .animate-radar-rev,
         .hero-paused .animate-crest-halo,
+        .hero-paused .hero-aurora-orb,
         .hero-paused .hero-wave-word {
             animation-play-state: paused !important;
         }
@@ -164,21 +193,25 @@
             position: relative;
             overflow: hidden;
             isolation: isolate;
+            transition: border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #hero-spot-box:hover {
+            box-shadow: 0 20px 46px rgba(0, 0, 0, 0.52), 0 0 28px rgba(16, 185, 129, 0.14);
         }
         #hero-spot-orb {
             position: absolute;
             top: 0;
             left: 0;
-            width: 340px;
-            height: 340px;
-            margin-left: -170px;
-            margin-top: -170px;
+            width: 380px;
+            height: 380px;
+            margin-left: -190px;
+            margin-top: -190px;
             border-radius: 9999px;
             pointer-events: none;
             opacity: 0;
-            background: radial-gradient(circle, rgba(250, 204, 21, 0.20) 0%, rgba(16, 185, 129, 0.10) 42%, transparent 72%);
+            background: radial-gradient(circle, rgba(250, 204, 21, 0.18) 0%, rgba(16, 185, 129, 0.10) 42%, transparent 72%);
             transform: translate3d(50%, 50%, 0);
-            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
             will-change: transform, opacity;
             z-index: 0;
         }
@@ -186,7 +219,7 @@
             .hero-laser-stroke {
                 animation: none;
                 stroke-dashoffset: 0;
-                stroke-opacity: 0.42;
+                stroke-opacity: 0.36;
             }
             .hero-laser-fill {
                 animation: none;
@@ -196,7 +229,8 @@
             .animate-float-crest,
             .animate-radar-slow,
             .animate-radar-rev,
-            .animate-crest-halo {
+            .animate-crest-halo,
+            .hero-aurora-orb {
                 animation: none;
             }
         }
@@ -212,49 +246,53 @@
             will-change: transform;
         }
 
-        /* Flip 3D D Compositor-Fast: Exact Transform Parity (Zero Matrix Fallback = True 120fps) */
+        /* Fluid Organic Scroll Reveal (Smooth Rise + Soft Scale + Micro-Blur Settle) */
         @keyframes hologramGlintSweep {
             0% {
                 opacity: 0;
-                transform: translate3d(-120%, 0, 0);
+                transform: translate3d(-130%, 0, 0);
             }
-            20% {
-                opacity: 0.95;
+            25% {
+                opacity: 0.65;
             }
-            80% {
-                opacity: 0.8;
+            75% {
+                opacity: 0.45;
             }
             100% {
                 opacity: 0;
-                transform: translate3d(230%, 0, 0);
+                transform: translate3d(240%, 0, 0);
             }
         }
         .reveal-item {
             opacity: 0;
-            transform-origin: center center;
-            transform: perspective(1200px) rotateY(24deg) translate3d(0, 16px, 0);
+            transform: translate3d(0, 26px, 0) scale3d(0.978, 0.978, 1);
+            filter: blur(4px);
             backface-visibility: hidden;
             transition:
-                opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+                opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+                transform 0.86s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+                filter 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
         }
         .reveal-item.is-visible {
             opacity: 1;
-            transform: perspective(1200px) rotateY(0deg) translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+            filter: blur(0px);
         }
         .bantek-folder.reveal-item {
             transform-style: preserve-3d;
         }
 
-        /* Spotlight Tactical Card (Paint-Contained for Zero Scroll Jank) */
+        /* Spotlight Tactical Card (Silky Lift + Soft Bloom + Gentle Cursor Glow) */
         .spotlight-card {
             position: relative;
             overflow: hidden;
             contain: layout paint;
             transition:
-                opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.54s cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 0.22s ease;
+                opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+                transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+                border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .spotlight-card::before {
             content: '';
@@ -262,52 +300,54 @@
             inset: 0;
             pointer-events: none;
             opacity: 0;
-            background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(250, 204, 21, 0.14), rgba(16, 185, 129, 0.06) 42%, transparent 72%);
-            transition: opacity 0.22s ease;
+            background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(250, 204, 21, 0.13), rgba(16, 185, 129, 0.06) 44%, transparent 74%);
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .spotlight-card:hover::before {
             opacity: 1;
         }
         .spotlight-card:hover,
         .reveal-item.is-visible.spotlight-card:hover {
-            transform: perspective(1200px) rotateY(0deg) translate3d(0, -4px, 0);
+            transform: translate3d(0, -6px, 0) scale3d(1.008, 1.008, 1);
             transition:
-                transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 0.22s ease;
+                transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
             border-color: rgba(250, 204, 21, 0.45);
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.46), 0 0 24px rgba(16, 185, 129, 0.12);
+        }
+        .spotlight-card img {
+            transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .spotlight-card .shimmer-line {
             position: absolute;
             top: 0;
             left: 0;
-            width: 46%;
+            width: 48%;
             height: 100%;
-            background: linear-gradient(115deg, transparent 15%, rgba(254, 240, 138, 0.18) 48%, rgba(52, 211, 153, 0.10) 56%, transparent 85%);
+            background: linear-gradient(115deg, transparent 15%, rgba(254, 240, 138, 0.14) 48%, rgba(52, 211, 153, 0.08) 56%, transparent 85%);
             pointer-events: none;
             opacity: 0;
-            transform: translate3d(-120%, 0, 0);
+            transform: translate3d(-130%, 0, 0);
             z-index: 2;
         }
         .reveal-item.is-visible.spotlight-card .shimmer-line {
-            animation: hologramGlintSweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
-        }
-        .spotlight-card:hover .shimmer-line {
-            animation: hologramGlintSweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: hologramGlintSweep 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
         }
         #mengenai, #modul, #sosmed {
             contain: layout style;
         }
 
-        /* Tab Panel Animated Switch */
+        /* Tab Panel Animated Switch (Fluid Fade + Soft Slide) */
         @keyframes panelPopIn {
-            0% { opacity: 0; transform: translateY(14px) scale(0.985); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% { opacity: 0; transform: translate3d(0, 14px, 0) scale3d(0.99, 0.99, 1); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
         }
         .panel-animate-in {
-            animation: panelPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: panelPopIn 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* 3D INTERACTIVE GLASS FOLDER CARDS (Inspired by ekawahyu-portofolio) */
+        /* 3D INTERACTIVE GLASS FOLDER CARDS (Fluid Staggered Paper Fan-Out) */
         .folder-stage {
             perspective: 1100px;
         }
@@ -317,10 +357,14 @@
             cursor: pointer;
             user-select: none;
             transform-style: preserve-3d;
-            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            transition:
+                opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+                transform 0.56s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
         }
-        .bantek-folder:hover {
-            transform: translateY(-6px);
+        .bantek-folder:hover,
+        .reveal-item.is-visible.bantek-folder:hover {
+            transform: translate3d(0, -7px, 0);
         }
         .bantek-folder-back {
             position: absolute;
@@ -373,9 +417,9 @@
             padding: 10px 12px;
             box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
             transition:
-                transform 0.52s cubic-bezier(0.34, 1.45, 0.64, 1),
-                box-shadow 0.4s ease,
-                opacity 0.35s ease;
+                transform 0.62s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.45s ease;
             transform-origin: bottom center;
         }
         .folder-sheet-1 {
@@ -385,6 +429,7 @@
             border: 1px solid rgba(52, 211, 153, 0.45);
             transform: translateY(8px) scale(0.92) rotate(-2deg);
             opacity: 0.78;
+            transition-delay: 0ms;
         }
         .folder-sheet-2 {
             top: 14px;
@@ -394,6 +439,7 @@
             color: #0f172a;
             transform: translateY(4px) scale(0.96) rotate(1.5deg);
             opacity: 0.92;
+            transition-delay: 45ms;
         }
         .folder-sheet-3 {
             top: 18px;
@@ -401,27 +447,28 @@
             background: linear-gradient(145deg, #0f2920 0%, #04150f 100%);
             border: 1px solid rgba(250, 204, 21, 0.5);
             transform: translateY(2px) scale(0.98) rotate(0deg);
+            transition-delay: 90ms;
         }
 
-        /* Hover / Open State: Sheets Pop & Fan Out! */
+        /* Hover / Open State: Sheets Pop & Fan Out Fluidly */
         .bantek-folder:hover .folder-sheet-1,
         .bantek-folder.is-open .folder-sheet-1 {
-            transform: translate(-18px, -38px) rotate(-10deg) scale(1.02);
+            transform: translate3d(-18px, -36px, 0) rotate(-9deg) scale(1.02);
             opacity: 1;
         }
         .bantek-folder:hover .folder-sheet-2,
         .bantek-folder.is-open .folder-sheet-2 {
-            transform: translate(0px, -46px) rotate(0deg) scale(1.04);
+            transform: translate3d(0px, -44px, 0) rotate(0deg) scale(1.04);
             opacity: 1;
-            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.52);
         }
         .bantek-folder:hover .folder-sheet-3,
         .bantek-folder.is-open .folder-sheet-3 {
-            transform: translate(18px, -32px) rotate(9deg) scale(1.02);
+            transform: translate3d(18px, -30px, 0) rotate(8deg) scale(1.02);
             opacity: 1;
         }
 
-        /* Front Translucent Glass Pocket (No Heavy Blur During 3D Flip) */
+        /* Front Translucent Glass Pocket */
         .bantek-folder-front {
             position: absolute;
             left: 0;
@@ -435,13 +482,13 @@
             box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22), 0 14px 32px rgba(0, 0, 0, 0.48);
             transform-origin: bottom center;
             transition:
-                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 0.35s ease,
-                box-shadow 0.35s ease;
+                transform 0.58s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.42s ease,
+                box-shadow 0.48s ease;
         }
         .bantek-folder:hover .bantek-folder-front,
         .bantek-folder.is-open .bantek-folder-front {
-            transform: rotateX(-24deg) translateY(4px);
+            transform: rotateX(-20deg) translate3d(0, 4px, 0);
             border-color: rgba(250, 204, 21, 0.55);
             box-shadow: inset 0 1px 1px rgba(250, 204, 21, 0.35), 0 24px 48px rgba(16, 185, 129, 0.2);
         }
@@ -451,20 +498,36 @@
             box-shadow: 0 0 32px rgba(250, 204, 21, 0.18), 0 20px 44px rgba(0, 0, 0, 0.55);
         }
 
-        /* Module Card Entrance (Flip 3D D) */
+        /* Module Card Entrance (Fluid Organic Rise) */
         @keyframes cardSlideUp {
-            0% { opacity: 0; transform: perspective(1100px) rotateY(48deg) translate3d(0, 16px, -24px) scale3d(0.95, 0.95, 1); }
-            100% { opacity: 1; transform: perspective(1100px) rotateY(0deg) translate3d(0, 0, 0) scale3d(1, 1, 1); }
+            0% { opacity: 0; transform: translate3d(0, 22px, 0) scale3d(0.97, 0.97, 1); filter: blur(3px); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); filter: blur(0px); }
         }
         .module-card-enter {
-            animation: cardSlideUp 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: cardSlideUp 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        /* Smooth Lightbox Transitions */
+        #tunggul-lightbox {
+            opacity: 0;
+            transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #tunggul-lightbox.is-open {
+            opacity: 1;
+        }
+        #tunggul-lightbox-dialog {
+            transform: translate3d(0, 14px, 0) scale3d(0.95, 0.95, 1);
+            transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #tunggul-lightbox.is-open #tunggul-lightbox-dialog {
+            transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .animate-float-crest, .animate-contour-drift, #nav-beacon { animation: none; }
-            .reveal-item { opacity: 1; transform: none; transition: none; }
+            .animate-float-crest, .animate-contour-drift, #nav-beacon, .hero-aurora-orb { animation: none; }
+            .reveal-item { opacity: 1; transform: none; filter: none; transition: none; }
             .reveal-item.is-visible.spotlight-card .shimmer-line { animation: none; }
-            .bantek-folder, .folder-sheet, .bantek-folder-front { transition: none; }
+            .bantek-folder, .folder-sheet, .bantek-folder-front, .spotlight-card { transition: none; }
         }
     </style>
 </head>
@@ -566,6 +629,16 @@
             aria-hidden="true"
         ></div>
         <div class="absolute inset-0 bg-gradient-to-b from-[#020c09]/85 via-[#03120d]/55 to-[#051610] pointer-events-none" aria-hidden="true"></div>
+        <div
+            class="hero-aurora-orb absolute -top-24 -left-24 w-[32rem] h-[32rem] rounded-full pointer-events-none"
+            style="background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 70%);"
+            aria-hidden="true"
+        ></div>
+        <div
+            class="hero-aurora-orb absolute -bottom-24 -right-24 w-[30rem] h-[30rem] rounded-full pointer-events-none"
+            style="background: radial-gradient(circle, rgba(250, 204, 21, 0.12) 0%, transparent 70%); animation-delay: -7s;"
+            aria-hidden="true"
+        ></div>
 
         {{-- Topographic Contour SVG --}}
         <svg class="animate-contour-drift absolute inset-0 w-[110%] h-[110%] -left-[5%] opacity-[0.11] pointer-events-none" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -578,7 +651,7 @@
         {{-- Centerpiece Monument Content --}}
         <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 flex flex-col items-center justify-center text-center space-y-5 py-4">
             {{-- Rotating Tactical Radar Rings + Levitating Satya Acitya Lokatara Crest --}}
-            <div class="relative w-60 h-60 sm:w-72 sm:h-72 lg:w-80 lg:h-80 flex items-center justify-center">
+            <div id="hero-crest-stage" class="relative w-60 h-60 sm:w-72 sm:h-72 lg:w-80 lg:h-80 flex items-center justify-center">
                 <div
                     class="animate-crest-halo absolute -inset-4 rounded-full pointer-events-none"
                     style="background: radial-gradient(circle, rgba(250, 204, 21, 0.22) 0%, rgba(16, 185, 129, 0.18) 38%, transparent 70%);"
@@ -1648,13 +1721,13 @@
         aria-modal="true"
         aria-label="Pratinjau Tunggul HD"
     >
-        <div class="relative max-w-4xl w-full space-y-3" onclick="event.stopPropagation()">
+        <div id="tunggul-lightbox-dialog" class="relative max-w-4xl w-full space-y-3" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between gap-3">
                 <div id="tunggul-lightbox-caption" class="font-prestige text-sm sm:text-base font-bold text-yellow-300"></div>
                 <button
                     type="button"
                     onclick="closeTunggulLightbox()"
-                    class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950 border border-yellow-400/35 text-xs font-bold text-slate-100 cursor-pointer"
+                    class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950 border border-yellow-400/35 text-xs font-bold text-slate-100 transition-colors cursor-pointer"
                 >
                     Tutup &times;
                 </button>
@@ -1666,22 +1739,35 @@
     </div>
 
     <script>
+        let lightboxCloseTimer = null;
+
         function openTunggulLightbox(src, caption) {
             const modal = document.getElementById('tunggul-lightbox');
             const img = document.getElementById('tunggul-lightbox-img');
             const cap = document.getElementById('tunggul-lightbox-caption');
             if (!modal || !img) return;
+            if (lightboxCloseTimer) {
+                clearTimeout(lightboxCloseTimer);
+                lightboxCloseTimer = null;
+            }
             img.src = src;
             if (cap) cap.textContent = caption || '';
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modal.classList.add('is-open');
+            });
         }
 
         function closeTunggulLightbox() {
             const modal = document.getElementById('tunggul-lightbox');
             if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            modal.classList.remove('is-open');
+            lightboxCloseTimer = setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                lightboxCloseTimer = null;
+            }, 320);
         }
 
         document.addEventListener('keydown', function (e) {
@@ -1884,13 +1970,17 @@
             function syncScrollProgressAndNav() {
                 navScrollRaf = null;
                 updateActiveNav(false);
+                const navbar = document.getElementById('floating-navbar');
+                if (navbar) {
+                    navbar.classList.toggle('is-scrolled', window.scrollY > 36);
+                }
                 if (scrollProgressBar) {
                     const pct = Math.min(1, Math.max(0, window.scrollY / cachedMaxScroll));
                     scrollProgressBar.style.transform = `scaleX(${pct.toFixed(4)}) translateZ(0)`;
                 }
             }
 
-            // 3. Flip 3D D Hologram Scroll-Reveal Observer + Auto-Pause Hero Animations When Off-Screen
+            // 3. Fluid Staggered Scroll-Reveal Observer + Auto-Pause Hero Animations When Off-Screen
             const profileSection = document.getElementById('profile');
             if (profileSection && 'IntersectionObserver' in window) {
                 const heroPauseObserver = new IntersectionObserver((entries) => {
@@ -1903,15 +1993,19 @@
 
             const revealEls = document.querySelectorAll('.reveal-item');
             let revealObserver = null;
-            if ('IntersectionObserver' in window) {
+            if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 revealObserver = new IntersectionObserver((entries) => {
+                    let batchIndex = 0;
                     entries.forEach((entry) => {
                         if (entry.isIntersecting) {
+                            const delayMs = Math.min(batchIndex * 75, 340);
+                            entry.target.style.setProperty('--reveal-delay', delayMs + 'ms');
                             entry.target.classList.add('is-visible');
                             revealObserver.unobserve(entry.target);
+                            batchIndex++;
                         }
                     });
-                }, { threshold: 0.08, rootMargin: '0px 0px -20px 0px' });
+                }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
 
                 revealEls.forEach((el) => revealObserver.observe(el));
             } else {
@@ -1926,24 +2020,53 @@
                         e.preventDefault();
                         lastActiveSection = targetId;
                         positionNavPill(link);
-
-                        // Replay Flip 3D D hologram turn smoothly on the first few visible items of target section
-                        if (targetId !== 'profile' && revealObserver && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                            const items = Array.from(targetEl.querySelectorAll('.reveal-item')).slice(0, 4);
-                            items.forEach((item) => {
-                                item.classList.remove('is-visible');
-                                revealObserver.observe(item);
-                            });
-                            requestAnimationFrame(() => {
-                                targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                            });
-                        } else {
-                            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        }
+                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         history.replaceState(null, '', '#' + targetId);
                     }
                 });
             });
+
+            // 3b. Gentle LERP Mouse Parallax on Hero Crest Stage
+            const crestStage = document.getElementById('hero-crest-stage');
+            if (profileSection && crestStage && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                let pTargetX = 0;
+                let pTargetY = 0;
+                let pCurrX = 0;
+                let pCurrY = 0;
+                let pRaf = null;
+
+                function animateCrestParallax() {
+                    const dx = pTargetX - pCurrX;
+                    const dy = pTargetY - pCurrY;
+                    pCurrX += dx * 0.065;
+                    pCurrY += dy * 0.065;
+                    crestStage.style.transform = `translate3d(${pCurrX.toFixed(2)}px, ${pCurrY.toFixed(2)}px, 0)`;
+                    if (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08) {
+                        pRaf = requestAnimationFrame(animateCrestParallax);
+                    } else {
+                        pRaf = null;
+                    }
+                }
+
+                profileSection.addEventListener('mousemove', (e) => {
+                    const rect = profileSection.getBoundingClientRect();
+                    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) - 0.5;
+                    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height)) - 0.5;
+                    pTargetX = nx * 16;
+                    pTargetY = ny * 12;
+                    if (!pRaf) {
+                        pRaf = requestAnimationFrame(animateCrestParallax);
+                    }
+                }, { passive: true });
+
+                profileSection.addEventListener('mouseleave', () => {
+                    pTargetX = 0;
+                    pTargetY = 0;
+                    if (!pRaf) {
+                        pRaf = requestAnimationFrame(animateCrestParallax);
+                    }
+                });
+            }
 
             measureLayoutMetrics();
             updateActiveNav(true);
