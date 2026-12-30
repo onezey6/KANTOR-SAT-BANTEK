@@ -39,6 +39,7 @@ class ImportAlmatsusModulesCommand extends Command
         '5. PATROLI CYBER' => 'Teknis Bantek',
         '8. IBM ANALISIS' => 'Teknis Bantek',
         '9. CELLEBRITE' => 'Teknis Bantek',
+        'CELLEBRITE INSEYETS' => 'Teknis Bantek',
         '19. TOC DATA ANALYS' => 'Operasional',
         '22. Perlengkapan Pengawasan Taktis Modern Brimob Polri T.A. 2024' => 'Teknis Bantek',
         '27. CYBER SECURITY' => 'Teknis Bantek',
