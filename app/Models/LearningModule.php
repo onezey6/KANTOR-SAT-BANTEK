@@ -19,6 +19,21 @@ class LearningModule extends Model
 
     public const VISIBILITY_ROOM_ONLY = 'room_only';
 
+    public const BIDANG_DEN_BANG = 'Den Bang';
+
+    public const BIDANG_DEN_BANTIS = 'Den Bantis';
+
+    public const BIDANG_PERATURAN = 'Peraturan';
+
+    /**
+     * @var array<string, string>
+     */
+    public const BIDANG_OPTIONS = [
+        self::BIDANG_DEN_BANG => 'Detasemen Pengembangan (Den Bang)',
+        self::BIDANG_DEN_BANTIS => 'Detasemen Bantuan Teknis (Den Bantis)',
+        self::BIDANG_PERATURAN => 'Peraturan, Perkap & SOP',
+    ];
+
     /**
      * @var list<string>
      */
@@ -40,6 +55,8 @@ class LearningModule extends Model
         'title',
         'slug',
         'category',
+        'bidang',
+        'folder_name',
         'summary',
         'description',
         'file_path',

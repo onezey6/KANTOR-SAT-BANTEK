@@ -58,24 +58,77 @@
             </div>
         @endif
 
-        <section class="p-5 sm:p-6 rounded-2xl sal-card space-y-4">
+        <section class="p-5 sm:p-6 rounded-2xl sal-card space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold text-slate-50">Katalog Materi &amp; SOP Satuan Bantek</h1>
-                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Baca pratinjau PDF langsung di browser atau unduh dokumen pembelajaran resmi. Setiap unduhan tercatat dalam log audit.</p>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Pilih bidang (**Den Bang**, **Den Bantis**, atau **Peraturan**) lalu buka folder materi yang ingin dipelajari.</p>
                 </div>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs text-emerald-300 self-start">
-                    {{ $modules->total() }} Modul Tersedia
+                    {{ $modules->total() }} Materi Ditampilkan
                 </span>
             </div>
 
+            {{-- 3 Pilihan Bidang Utama --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                @foreach ($bidangOptions as $bKey => $bDesc)
+                    @php
+                        $bStat = $bidangStats[$bKey] ?? ['folders_count' => 0, 'modules_count' => 0];
+                        $isActiveBidang = $selectedBidang === $bKey;
+                    @endphp
+                    <a
+                        href="{{ $isActiveBidang && $selectedFolder === '' ? route('modules.index') : route('modules.index', ['bidang' => $bKey]) }}"
+                        class="p-4 rounded-2xl border transition flex items-start justify-between gap-3 {{ $isActiveBidang ? 'bg-emerald-950/70 border-yellow-400 shadow-[0_0_24px_rgba(250,204,21,0.18)]' : 'bg-slate-950/75 border-emerald-500/25 hover:border-yellow-400/60' }}"
+                    >
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-base font-extrabold {{ $isActiveBidang ? 'text-yellow-300' : 'text-slate-100' }}">{{ $bKey }}</span>
+                                @if ($isActiveBidang)
+                                    <span class="px-2 py-0.5 rounded-full bg-yellow-400 text-slate-950 font-mono text-[10px] font-bold">AKTIF</span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-slate-400 line-clamp-1">{{ $bDesc }}</p>
+                        </div>
+                        <div class="text-right shrink-0 font-mono">
+                            <div class="text-sm font-bold text-emerald-300">{{ $bStat['folders_count'] }} <span class="text-[10px] text-slate-400 font-normal">folder</span></div>
+                            <div class="text-[11px] text-yellow-300">{{ $bStat['modules_count'] }} file</div>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+
+            {{-- Breadcrumb Navigasi --}}
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300 pt-1">
+                <a href="{{ route('modules.index') }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-yellow-400 {{ $selectedBidang === '' ? 'text-yellow-300 border-yellow-400/60' : 'text-slate-300' }}">
+                    Semua Bidang
+                </a>
+                @if ($selectedBidang !== '')
+                    <span class="text-slate-500">&rsaquo;</span>
+                    <a href="{{ route('modules.index', ['bidang' => $selectedBidang]) }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-yellow-400 {{ $selectedFolder === '' ? 'text-yellow-300 border-yellow-400/60' : 'text-slate-300' }}">
+                        {{ $selectedBidang }}
+                    </a>
+                @endif
+                @if ($selectedFolder !== '')
+                    <span class="text-slate-500">&rsaquo;</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-bold">
+                        📁 {{ $selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder }}
+                    </span>
+                @endif
+            </div>
+
             <form method="GET" action="{{ route('modules.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+                @if ($selectedBidang !== '')
+                    <input type="hidden" name="bidang" value="{{ $selectedBidang }}">
+                @endif
+                @if ($selectedFolder !== '')
+                    <input type="hidden" name="folder" value="{{ $selectedFolder }}">
+                @endif
                 <div class="md:col-span-5">
                     <input
                         type="text"
                         name="q"
                         value="{{ $search }}"
-                        placeholder="Cari judul atau ringkasan materi..."
+                        placeholder="Cari judul materi atau nama folder (misal: DF, STW, Cellebrite)..."
                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-yellow-400"
                     >
                 </div>
@@ -100,7 +153,7 @@
                     <button type="submit" class="flex-1 py-2.5 px-3 rounded-xl sal-btn-gradient font-bold text-xs cursor-pointer">
                         Filter
                     </button>
-                    @if ($search !== '' || $selectedCategory !== '' || $selectedRoom !== '')
+                    @if ($search !== '' || $selectedCategory !== '' || $selectedRoom !== '' || $selectedBidang !== '' || $selectedFolder !== '')
                         <a href="{{ route('modules.index') }}" class="py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 hover:border-yellow-400 flex items-center">
                             Reset
                         </a>
@@ -109,56 +162,103 @@
             </form>
         </section>
 
-        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            @forelse ($modules as $mod)
-                <article class="p-5 rounded-2xl sal-card flex flex-col justify-between gap-5">
-                    <div class="space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 font-mono text-[11px] font-semibold text-emerald-300">
-                                {{ $mod->category }}
-                            </span>
-                            <div class="flex items-center gap-1.5">
-                                @if ($mod->visibility === \App\Models\LearningModule::VISIBILITY_ROOM_ONLY)
-                                    <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 font-mono text-[10px] text-amber-300">KHUSUS RUANG</span>
-                                @endif
-                                <span class="px-2 py-0.5 rounded bg-slate-950 border border-yellow-400/25 font-mono text-[10px] text-yellow-300 uppercase">
-                                    {{ strtoupper($mod->file_type) }} &bull; {{ $mod->formattedFileSize() }}
-                                </span>
+        {{-- Daftar Folder Materi di Dalam Bidang Terpilih --}}
+        @if ($folders->isNotEmpty())
+            <section class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-yellow-300 font-mono uppercase tracking-wider">
+                        Folder Materi — {{ $selectedBidang }} ({{ $folders->count() }} Folder)
+                    </h2>
+                    <span class="text-xs text-slate-400">Klik folder untuk membuka seluruh materinya</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    @foreach ($folders as $folder)
+                        <a
+                            href="{{ route('modules.index', ['bidang' => $selectedBidang, 'folder' => $folder['name']]) }}"
+                            class="group p-4 rounded-2xl sal-card hover:border-yellow-400/65 transition flex items-start gap-3.5"
+                        >
+                            <div class="w-11 h-11 rounded-xl bg-yellow-400/15 border border-yellow-400/40 flex items-center justify-center text-yellow-300 shrink-0 group-hover:scale-105 transition-transform">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="text-sm font-bold text-slate-100 group-hover:text-yellow-300 transition truncate" title="{{ $folder['name'] }}">
+                                    {{ $folder['name'] }}
+                                </div>
+                                <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-300">
+                                    <span>{{ $folder['count'] }} file</span>
+                                    <span class="text-slate-600">&bull;</span>
+                                    <span class="text-slate-400 uppercase">{{ implode(', ', array_slice($folder['types'], 0, 3)) }}</span>
+                                </div>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @if ($selectedFolder !== '' || $search !== '' || $selectedBidang === '' || $modules->total() > 0)
+            <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                @forelse ($modules as $mod)
+                    <article class="p-5 rounded-2xl sal-card flex flex-col justify-between gap-5">
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 font-mono text-[11px] font-semibold text-emerald-300">
+                                        {{ $mod->bidang ?? 'Den Bang' }}
+                                    </span>
+                                    @if ($mod->folder_name)
+                                        <a href="{{ route('modules.index', ['bidang' => $mod->bidang ?? 'Den Bang', 'folder' => $mod->folder_name]) }}" class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono text-[10px] font-semibold text-yellow-300 hover:bg-yellow-400/25 truncate max-w-[170px]">
+                                            📁 {{ $mod->folder_name }}
+                                        </a>
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    @if ($mod->visibility === \App\Models\LearningModule::VISIBILITY_ROOM_ONLY)
+                                        <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 font-mono text-[10px] text-amber-300">KHUSUS RUANG</span>
+                                    @endif
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-yellow-400/25 font-mono text-[10px] text-yellow-300 uppercase">
+                                        {{ strtoupper($mod->file_type) }} &bull; {{ $mod->formattedFileSize() }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <h2 class="text-base font-bold text-slate-50 leading-snug">
+                                <a href="{{ route('modules.show', $mod) }}" class="hover:text-yellow-300 transition">{{ $mod->title }}</a>
+                            </h2>
+
+                            <p class="text-xs text-slate-300/90 leading-relaxed">
+                                {{ $mod->summary ?: \Illuminate\Support\Str::limit((string) $mod->description, 140) }}
+                            </p>
+                        </div>
+
+                        <div class="pt-4 border-t border-yellow-400/15 space-y-3">
+                            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                                <span>{{ $mod->room ? $mod->room->name : 'Lintas Satuan Bantek' }}</span>
+                                <span>{{ $mod->download_count }} unduhan</span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('modules.show', $mod) }}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center transition">
+                                    Detail &amp; Pratinjau
+                                </a>
+                                <a href="{{ route('modules.download', $mod) }}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition">
+                                    Unduh
+                                </a>
                             </div>
                         </div>
-
-                        <h2 class="text-base font-bold text-slate-50 leading-snug">
-                            <a href="{{ route('modules.show', $mod) }}" class="hover:text-yellow-300 transition">{{ $mod->title }}</a>
-                        </h2>
-
-                        <p class="text-xs text-slate-300/90 leading-relaxed">
-                            {{ $mod->summary ?: \Illuminate\Support\Str::limit((string) $mod->description, 140) }}
-                        </p>
-                    </div>
-
-                    <div class="pt-4 border-t border-yellow-400/15 space-y-3">
-                        <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                            <span>{{ $mod->room ? $mod->room->name : 'Lintas Satuan Bantek' }}</span>
-                            <span>{{ $mod->download_count }} unduhan</span>
+                    </article>
+                @empty
+                    @if ($folders->isEmpty())
+                        <div class="col-span-full p-10 rounded-2xl sal-card text-center space-y-2">
+                            <div class="text-sm font-semibold text-slate-200">Tidak ada modul pembelajaran pada pilihan ini.</div>
+                            <p class="text-xs text-slate-400">Pilih bidang lain, ubah kata kunci pencarian, atau unggah materi baru di Kelola Modul.</p>
                         </div>
-
-                        <div class="flex items-center gap-2">
-                            <a href="{{ route('modules.show', $mod) }}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center transition">
-                                Detail &amp; Pratinjau
-                            </a>
-                            <a href="{{ route('modules.download', $mod) }}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition">
-                                Unduh
-                            </a>
-                        </div>
-                    </div>
-                </article>
-            @empty
-                <div class="col-span-full p-10 rounded-2xl sal-card text-center space-y-2">
-                    <div class="text-sm font-semibold text-slate-200">Tidak ada modul pembelajaran yang sesuai filter.</div>
-                    <p class="text-xs text-slate-400">Coba ubah kata kunci pencarian atau reset filter kategori.</p>
-                </div>
-            @endforelse
-        </section>
+                    @endif
+                @endforelse
+            </section>
+        @endif
 
         @if ($modules->hasPages())
             <div class="pt-2">

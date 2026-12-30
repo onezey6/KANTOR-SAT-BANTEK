@@ -425,4 +425,46 @@ class UnitProfileAndLearningModuleTest extends TestCase
             ->assertRedirect(route('modules.login'))
             ->assertSessionHasErrors('username');
     }
+
+    public function test_superadmin_can_batch_upload_folder_and_browse_by_bidang_and_folder(): void
+    {
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+
+        $file1 = UploadedFile::fake()->create('Materi_DF_Aktif_01.pdf', 120, 'application/pdf');
+        $file2 = UploadedFile::fake()->create('Panduan_GAXG.pdf', 80, 'application/pdf');
+
+        $this->actingAs($superAdmin)
+            ->post(route('modules.store'), [
+                'bidang' => LearningModule::BIDANG_DEN_BANG,
+                'category' => 'Teknis Bantek',
+                'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+                'files' => [$file1, $file2],
+                'relative_paths' => [
+                    '2. DF AKTIF GAXG/Materi_DF_Aktif_01.pdf',
+                    '2. DF AKTIF GAXG/Panduan_GAXG.pdf',
+                ],
+            ])
+            ->assertRedirect(route('modules.manage', ['bidang' => LearningModule::BIDANG_DEN_BANG]));
+
+        $this->assertDatabaseHas('learning_modules', [
+            'bidang' => 'Den Bang',
+            'folder_name' => '2. DF AKTIF GAXG',
+            'title' => 'Materi DF Aktif 01',
+        ]);
+
+        // Selecting Den Bang shows the folder
+        $this->actingAs($superAdmin)
+            ->get(route('modules.index', ['bidang' => 'Den Bang']))
+            ->assertOk()
+            ->assertSee('2. DF AKTIF GAXG')
+            ->assertSee('2 file');
+
+        // Clicking the folder shows the files inside it
+        $this->actingAs($superAdmin)
+            ->get(route('modules.index', ['bidang' => 'Den Bang', 'folder' => '2. DF AKTIF GAXG']))
+            ->assertOk()
+            ->assertSee('Materi DF Aktif 01')
+            ->assertSee('Panduan GAXG');
+    }
 }

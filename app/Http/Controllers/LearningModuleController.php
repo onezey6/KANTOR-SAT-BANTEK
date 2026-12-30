@@ -25,17 +25,83 @@ class LearningModuleController extends Controller
         /** @var User $user */
         $user = $request->user();
         $search = trim((string) $request->input('q', ''));
+        $selectedBidang = trim((string) $request->input('bidang', ''));
+        $selectedFolder = trim((string) $request->input('folder', ''));
         $selectedCategory = trim((string) $request->input('category', ''));
         $selectedRoom = $request->input('room');
 
+        if ($selectedBidang !== '' && ! array_key_exists($selectedBidang, LearningModule::BIDANG_OPTIONS)) {
+            $selectedBidang = '';
+        }
+
+        $accessibleBase = LearningModule::query()->accessibleBy($user);
+
+        $bidangStats = [];
+        foreach (LearningModule::BIDANG_OPTIONS as $bidangKey => $bidangDesc) {
+            $rows = (clone $accessibleBase)
+                ->where('bidang', $bidangKey)
+                ->get(['id', 'folder_name']);
+
+            $folderCount = $rows->pluck('folder_name')
+                ->filter(fn ($v): bool => $v !== null && trim((string) $v) !== '')
+                ->unique()
+                ->count();
+
+            $bidangStats[$bidangKey] = [
+                'label' => $bidangKey,
+                'description' => $bidangDesc,
+                'modules_count' => $rows->count(),
+                'folders_count' => $folderCount,
+            ];
+        }
+
+        $folders = collect();
+        if ($selectedBidang !== '' && $selectedFolder === '' && $search === '') {
+            $folderRows = (clone $accessibleBase)
+                ->where('bidang', $selectedBidang)
+                ->whereNotNull('folder_name')
+                ->where('folder_name', '!=', '')
+                ->get(['id', 'folder_name', 'file_type', 'file_size']);
+
+            $folders = $folderRows->groupBy('folder_name')
+                ->map(function ($group, $folderName): array {
+                    return [
+                        'name' => (string) $folderName,
+                        'count' => $group->count(),
+                        'total_size' => (int) $group->sum('file_size'),
+                        'types' => $group->pluck('file_type')->filter()->unique()->values()->all(),
+                    ];
+                })
+                ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+                ->values();
+        }
+
         $query = LearningModule::query()
             ->with(['room:id,code,name,slug', 'uploader:id,name,username'])
-            ->accessibleBy($user)
-            ->latest('id');
+            ->accessibleBy($user);
+
+        if ($selectedBidang !== '') {
+            $query->where('bidang', $selectedBidang);
+        }
+
+        if ($selectedFolder !== '') {
+            if ($selectedFolder === '__umum__') {
+                $query->where(function ($q): void {
+                    $q->whereNull('folder_name')->orWhere('folder_name', '');
+                });
+            } else {
+                $query->where('folder_name', $selectedFolder);
+            }
+        } elseif ($selectedBidang !== '' && $search === '' && $folders->isNotEmpty()) {
+            $query->where(function ($q): void {
+                $q->whereNull('folder_name')->orWhere('folder_name', '');
+            });
+        }
 
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('folder_name', 'like', "%{$search}%")
                     ->orWhere('summary', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
             });
@@ -51,11 +117,16 @@ class LearningModuleController extends Controller
             $query->where('room_id', (int) $selectedRoom);
         }
 
-        $modules = $query->paginate(12)->withQueryString();
+        $modules = $query->orderBy('folder_name')->orderBy('title')->paginate(24)->withQueryString();
         $rooms = Room::query()->where('is_active', true)->orderBy('id')->get(['id', 'code', 'name', 'slug']);
 
         return view('modules.index', [
             'modules' => $modules,
+            'bidangOptions' => LearningModule::BIDANG_OPTIONS,
+            'bidangStats' => $bidangStats,
+            'folders' => $folders,
+            'selectedBidang' => $selectedBidang,
+            'selectedFolder' => $selectedFolder,
             'categories' => LearningModule::CATEGORIES,
             'rooms' => $rooms,
             'search' => $search,
@@ -142,16 +213,30 @@ class LearningModuleController extends Controller
         $user = $request->user();
         abort_unless($this->canManageAny($user), 403, 'Hanya Super Admin atau Admin Ruangan yang dapat mengelola modul pembelajaran.');
 
+        $filterBidang = trim((string) $request->input('bidang', ''));
+        $filterFolder = trim((string) $request->input('folder', ''));
+
         $modulesQuery = LearningModule::query()
             ->with(['room:id,code,name,slug', 'uploader:id,name,username'])
+            ->when($filterBidang !== '', fn ($q) => $q->where('bidang', $filterBidang))
+            ->when($filterFolder !== '', fn ($q) => $q->where('folder_name', $filterFolder))
             ->latest('id');
 
         if (! $user->isSuperAdmin()) {
             $modulesQuery->where('room_id', $user->room_id);
         }
 
-        $modules = $modulesQuery->paginate(15);
+        $modules = $modulesQuery->paginate(20)->withQueryString();
         $rooms = Room::query()->where('is_active', true)->orderBy('id')->get(['id', 'code', 'name', 'slug']);
+
+        $existingFolders = LearningModule::query()
+            ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('room_id', $user->room_id))
+            ->whereNotNull('folder_name')
+            ->where('folder_name', '!=', '')
+            ->distinct()
+            ->pluck('folder_name')
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
 
         $downloadsQuery = LearningModuleDownload::query()
             ->with(['module:id,title,slug,room_id', 'user:id,name,username'])
@@ -165,7 +250,11 @@ class LearningModuleController extends Controller
         return view('modules.manage', [
             'modules' => $modules,
             'rooms' => $rooms,
+            'bidangOptions' => LearningModule::BIDANG_OPTIONS,
             'categories' => LearningModule::CATEGORIES,
+            'existingFolders' => $existingFolders,
+            'filterBidang' => $filterBidang,
+            'filterFolder' => $filterFolder,
             'recentDownloads' => $downloadsQuery->get(),
             'dashboardUrl' => $this->resolveDashboardUrl($user),
             'dashboardLabel' => $this->resolveDashboardLabel($user),
@@ -178,9 +267,13 @@ class LearningModuleController extends Controller
         $user = $request->user();
         abort_unless($this->canManageAny($user), 403, 'Hanya Super Admin atau Admin Ruangan yang dapat mengunggah modul pembelajaran.');
 
+        $allowedMimes = 'pdf,ppt,pptx,doc,docx,xls,xlsx,mp4,mov,webm,jpg,jpeg,png,zip';
+
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'category' => ['required', 'string', Rule::in(LearningModule::CATEGORIES)],
+            'title' => ['nullable', 'string', 'max:200', 'required_without:files'],
+            'bidang' => ['nullable', 'string', Rule::in(array_keys(LearningModule::BIDANG_OPTIONS))],
+            'folder_name' => ['nullable', 'string', 'max:120'],
+            'category' => ['nullable', 'string', Rule::in(LearningModule::CATEGORIES)],
             'summary' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:5000'],
             'visibility' => ['required', 'string', Rule::in([
@@ -188,7 +281,11 @@ class LearningModuleController extends Controller
                 LearningModule::VISIBILITY_ROOM_ONLY,
             ])],
             'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
-            'file' => ['required', 'file', 'mimes:pdf,ppt,pptx,doc,docx', 'max:25600'],
+            'file' => ['nullable', 'file', "mimes:{$allowedMimes}", 'max:102400', 'required_without:files'],
+            'files' => ['nullable', 'array', 'max:100', 'required_without:file'],
+            'files.*' => ['file', "mimes:{$allowedMimes}", 'max:102400'],
+            'relative_paths' => ['nullable', 'array'],
+            'relative_paths.*' => ['nullable', 'string', 'max:300'],
         ]);
 
         $roomId = $user->isSuperAdmin()
@@ -201,23 +298,93 @@ class LearningModuleController extends Controller
                 ->withInput();
         }
 
+        $bidang = $validated['bidang'] ?? LearningModule::BIDANG_DEN_BANG;
+        $category = $validated['category'] ?? 'Teknis Bantek';
+        $manualFolder = trim((string) ($validated['folder_name'] ?? ''));
+
+        // Batch / Folder Upload Mode
+        if ($request->hasFile('files')) {
+            $uploadedFiles = $request->file('files');
+            $relativePaths = $request->input('relative_paths', []);
+            $createdCount = 0;
+            $folderSet = [];
+
+            foreach ($uploadedFiles as $idx => $uploadedFile) {
+                $relPath = trim((string) ($relativePaths[$idx] ?? ''));
+                $derivedFolder = $manualFolder;
+
+                if ($derivedFolder === '' && $relPath !== '' && str_contains($relPath, '/')) {
+                    $segments = array_values(array_filter(explode('/', str_replace('\\', '/', $relPath))));
+                    if (count($segments) >= 2) {
+                        $derivedFolder = trim($segments[count($segments) - 2]);
+                    }
+                }
+
+                $originalName = $uploadedFile->getClientOriginalName();
+                $rawBaseName = pathinfo($originalName, PATHINFO_FILENAME);
+                $cleanTitle = Str::limit(trim(str_replace(['_', '-'], ' ', $rawBaseName)) ?: $originalName, 200, '');
+
+                $storedPath = Storage::disk('local')->putFile('learning-modules', $uploadedFile);
+                $slug = $this->uniqueSlug($cleanTitle);
+
+                LearningModule::query()->create([
+                    'room_id' => $roomId,
+                    'uploaded_by' => $user->id,
+                    'title' => $cleanTitle,
+                    'slug' => $slug,
+                    'category' => $category,
+                    'bidang' => $bidang,
+                    'folder_name' => $derivedFolder !== '' ? Str::limit($derivedFolder, 120, '') : null,
+                    'summary' => $validated['summary'] ?? ($derivedFolder !== '' ? "Materi folder {$derivedFolder} ({$bidang})." : null),
+                    'description' => $validated['description'] ?? null,
+                    'file_path' => $storedPath,
+                    'original_name' => $originalName,
+                    'file_type' => strtolower((string) $uploadedFile->getClientOriginalExtension()),
+                    'file_size' => (int) $uploadedFile->getSize(),
+                    'visibility' => $validated['visibility'],
+                    'is_published' => true,
+                ]);
+
+                $createdCount++;
+                if ($derivedFolder !== '') {
+                    $folderSet[$derivedFolder] = true;
+                }
+            }
+
+            AuditLogger::log(
+                action: 'create_learning_module',
+                tableName: 'learning_modules',
+                recordId: null,
+                description: sprintf('Unggah batch %d file modul ke bidang %s oleh %s', $createdCount, $bidang, $user->name),
+                roomId: $roomId ?? $user->room_id,
+                user: $user,
+            );
+
+            $folderInfo = count($folderSet) > 0
+                ? ' ke '.count($folderSet).' folder ('.implode(', ', array_slice(array_keys($folderSet), 0, 3)).')'
+                : '';
+
+            return redirect()
+                ->route('modules.manage', ['bidang' => $bidang])
+                ->with('status', sprintf('%d berkas modul berhasil diunggah ke Bidang %s%s.', $createdCount, $bidang, $folderInfo));
+        }
+
+        // Single File Upload Mode
         $uploadedFile = $request->file('file');
         $storedPath = Storage::disk('local')->putFile('learning-modules', $uploadedFile);
-
-        $baseSlug = Str::slug($validated['title']);
-        $slug = $baseSlug !== '' ? $baseSlug : 'modul-bantek';
-        $counter = 1;
-        while (LearningModule::withTrashed()->where('slug', $slug)->exists()) {
-            $slug = ($baseSlug !== '' ? $baseSlug : 'modul-bantek').'-'.$counter;
-            $counter++;
+        $title = trim((string) ($validated['title'] ?? ''));
+        if ($title === '') {
+            $title = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
         }
 
         $module = LearningModule::query()->create([
             'room_id' => $roomId,
             'uploaded_by' => $user->id,
-            'title' => $validated['title'],
-            'slug' => $slug,
-            'category' => $validated['category'],
+            'title' => $title,
+            'slug' => $this->uniqueSlug($title),
+            'category' => $category,
+            'bidang' => $bidang,
+            'folder_name' => $manualFolder !== '' ? Str::limit($manualFolder, 120, '') : null,
             'summary' => $validated['summary'] ?? null,
             'description' => $validated['description'] ?? null,
             'file_path' => $storedPath,
@@ -240,6 +407,19 @@ class LearningModuleController extends Controller
         return redirect()
             ->route('modules.manage')
             ->with('status', sprintf('Modul pembelajaran "%s" berhasil diunggah dan tersimpan di penyimpanan privat.', $module->title));
+    }
+
+    private function uniqueSlug(string $title): string
+    {
+        $baseSlug = Str::slug($title);
+        $slug = $baseSlug !== '' ? $baseSlug : 'modul-bantek';
+        $counter = 1;
+        while (LearningModule::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = ($baseSlug !== '' ? $baseSlug : 'modul-bantek').'-'.$counter;
+            $counter++;
+        }
+
+        return $slug;
     }
 
     public function update(Request $request, LearningModule $learningModule): RedirectResponse
