@@ -40,7 +40,9 @@ if ! apt-cache show php8.3-fpm >/dev/null 2>&1 && ! apt-cache show php8.4-fpm >/
 fi
 
 PHP_VER="8.3"
-if apt-cache show php8.4-fpm >/dev/null 2>&1; then
+if apt-cache show php8.5-fpm >/dev/null 2>&1; then
+    PHP_VER="8.5"
+elif apt-cache show php8.4-fpm >/dev/null 2>&1; then
     PHP_VER="8.4"
 fi
 
@@ -106,7 +108,7 @@ if [ ! -f "${APP_DIR}/.env" ]; then
 fi
 
 # Install dependensi Laravel
-COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction
+COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction || COMPOSER_ALLOW_SUPERUSER=1 composer update --no-dev --optimize-autoloader --no-interaction
 
 # Konfigurasi .env production
 if [ ! -f "${APP_DIR}/.env" ]; then
