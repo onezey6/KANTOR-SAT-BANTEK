@@ -23,6 +23,7 @@ class Room extends Model
         'slug',
         'icon',
         'description',
+        'storage_quota_gb',
         'is_active',
     ];
 
@@ -32,6 +33,7 @@ class Room extends Model
     protected function casts(): array
     {
         return [
+            'storage_quota_gb' => 'integer',
             'is_active' => 'boolean',
         ];
     }

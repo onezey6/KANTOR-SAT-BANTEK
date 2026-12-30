@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Room;
 use App\Models\User;
+use App\Services\RoomStorageQuotaService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -102,6 +103,7 @@ class RoomAndUserSeeder extends Seeder
         );
 
         foreach ($roomsData as $roomItem) {
+            $defaultQuota = RoomStorageQuotaService::DEFAULT_QUOTAS_GB[$roomItem['slug']] ?? 25;
             $room = Room::query()->updateOrCreate(
                 ['slug' => $roomItem['slug']],
                 [
@@ -109,6 +111,7 @@ class RoomAndUserSeeder extends Seeder
                     'name' => $roomItem['name'],
                     'icon' => $roomItem['icon'],
                     'description' => $roomItem['description'],
+                    'storage_quota_gb' => $defaultQuota,
                     'is_active' => true,
                 ]
             );

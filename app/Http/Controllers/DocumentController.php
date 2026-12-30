@@ -8,6 +8,7 @@ use App\Models\Document;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\RoomStorageQuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
 {
+    public function __construct(private RoomStorageQuotaService $quota) {}
+
     public function index(Request $request, Room $room): View
     {
         $category = $request->string('category')->trim()->toString();
@@ -57,7 +60,9 @@ class DocumentController extends Controller
         ]);
 
         $uploadedFile = $request->file('file');
+        $this->quota->ensureCanStore($room, (int) $uploadedFile->getSize());
         $storedPath = $uploadedFile->store("rooms/{$room->slug}/documents", 'local');
+        $this->quota->forget($room);
 
         /** @var User $user */
         $user = $request->user();
@@ -120,6 +125,7 @@ class DocumentController extends Controller
         }
 
         $document->delete();
+        $this->quota->forget($room);
 
         return redirect()
             ->route('rooms.documents.index', $room->slug)

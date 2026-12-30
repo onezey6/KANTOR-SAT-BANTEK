@@ -23,12 +23,16 @@ use App\Models\Room;
 use App\Models\YanmaGuardLog;
 use App\Models\YanmaVehicle;
 use App\Services\Logistik\InventoryService;
+use App\Services\RoomStorageQuotaService;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class RoomDashboardController extends Controller
 {
-    public function __construct(private InventoryService $inventory) {}
+    public function __construct(
+        private InventoryService $inventory,
+        private RoomStorageQuotaService $quota,
+    ) {}
 
     public function show(Room $room): View
     {
@@ -75,6 +79,7 @@ class RoomDashboardController extends Controller
         return view('rooms.dashboard', [
             'room' => $room,
             'stats' => $stats,
+            'storageQuota' => $this->quota->usage($room),
             'recentDocuments' => $recentDocuments,
             'recentActivities' => $recentActivities,
             'recentLogs' => $recentLogs,

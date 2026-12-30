@@ -11,6 +11,7 @@ use App\Models\LogFirearmPermit;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Logistik\InventoryService;
+use App\Services\RoomStorageQuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +22,10 @@ class FirearmPermitController extends Controller
 {
     use ResolvesCurrentRoom;
 
-    public function __construct(private InventoryService $inventory) {}
+    public function __construct(
+        private InventoryService $inventory,
+        private RoomStorageQuotaService $quota,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -68,7 +72,10 @@ class FirearmPermitController extends Controller
             $this->assertRoomOwnership($room, $firearm);
         }
 
-        $scanPath = $request->file('scan_file')->store('rooms/logistik/permits', 'local');
+        $scanFile = $request->file('scan_file');
+        $this->quota->ensureCanStore($room, (int) $scanFile->getSize(), 'scan_file');
+        $scanPath = $scanFile->store('rooms/logistik/permits', 'local');
+        $this->quota->forget($room);
 
         /** @var User $user */
         $user = $request->user();
@@ -133,6 +140,7 @@ class FirearmPermitController extends Controller
         );
 
         $permit->delete();
+        $this->quota->forget($room);
 
         return redirect()
             ->route('rooms.logistik.permits.index')

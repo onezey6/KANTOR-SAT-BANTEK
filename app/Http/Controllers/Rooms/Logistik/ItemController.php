@@ -13,6 +13,7 @@ use App\Models\Logistik\LogItem;
 use App\Models\Logistik\LogLocation;
 use App\Models\Logistik\LogSetting;
 use App\Services\Logistik\InventoryService;
+use App\Services\RoomStorageQuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +25,10 @@ class ItemController extends Controller
 {
     use ResolvesCurrentRoom;
 
-    public function __construct(private InventoryService $inventory) {}
+    public function __construct(
+        private InventoryService $inventory,
+        private RoomStorageQuotaService $quota,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -78,7 +82,10 @@ class ItemController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('photo')) {
-            $imagePath = $request->file('photo')->store('items', 'public');
+            $photoFile = $request->file('photo');
+            $this->quota->ensureCanStore($room, (int) $photoFile->getSize(), 'photo');
+            $imagePath = $photoFile->store('items', 'public');
+            $this->quota->forget($room);
         }
 
         $quantity = $category->is_serialized ? 1 : max(0, (int) $validated['quantity']);
@@ -178,10 +185,13 @@ class ItemController extends Controller
 
         $imagePath = $item->image_path;
         if ($request->hasFile('photo')) {
+            $photoFile = $request->file('photo');
+            $this->quota->ensureCanStore($room, (int) $photoFile->getSize(), 'photo');
             if ($imagePath !== null && Storage::disk('public')->exists($imagePath)) {
                 Storage::disk('public')->delete($imagePath);
             }
-            $imagePath = $request->file('photo')->store('items', 'public');
+            $imagePath = $photoFile->store('items', 'public');
+            $this->quota->forget($room);
         }
 
         $prevHolder = $item->holderLabel();

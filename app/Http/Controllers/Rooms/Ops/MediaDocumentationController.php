@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OpsMediaDocumentation;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\RoomStorageQuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class MediaDocumentationController extends Controller
 {
     use ResolvesCurrentRoom;
+
+    public function __construct(private RoomStorageQuotaService $quota) {}
 
     public const MEDIA_TYPES = [
         'Foto Kegiatan',
@@ -70,7 +73,9 @@ class MediaDocumentationController extends Controller
         ]);
 
         $uploadedFile = $request->file('file');
+        $this->quota->ensureCanStore($room, (int) $uploadedFile->getSize());
         $storedPath = $uploadedFile->store("rooms/ops/media/{$validated['activity_date']}", 'local');
+        $this->quota->forget($room);
 
         /** @var User $user */
         $user = $request->user();
@@ -177,6 +182,7 @@ class MediaDocumentationController extends Controller
         }
 
         $media->delete();
+        $this->quota->forget($room);
 
         return redirect()
             ->route('rooms.ops.media.index')

@@ -96,6 +96,7 @@ Route::prefix('super-admin')
     ->middleware(['auth', 'super.admin'])
     ->group(function (): void {
         Route::get('/portal', [SuperAdminPortalController::class, 'index'])->name('portal');
+        Route::patch('/ruangan/{room:slug}/kuota', [SuperAdminPortalController::class, 'updateQuota'])->name('rooms.quota');
         Route::get('/users', [SuperAdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/pdf', [SuperAdminUserController::class, 'exportPdf'])->name('users.pdf');
         Route::get('/users/modul-pdf', [SuperAdminUserController::class, 'exportModulePdf'])->name('users.module-pdf');

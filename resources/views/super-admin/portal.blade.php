@@ -59,7 +59,7 @@
                 </div>
                 <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-emerald-400/35 text-xs font-mono text-emerald-400">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>Status Sistem: Siaga Penuh</span>
+                    <span>Alokasi Server 1 TB: {{ $summary['total_allocated_gb'] }} / {{ $summary['total_server_gb'] }} GB (Terpakai {{ $summary['total_used_label'] }})</span>
                 </div>
             </div>
 
@@ -149,6 +149,43 @@
                                     <dd class="mt-0.5 font-mono text-sm font-bold tabular-nums text-emerald-400">{{ $room->active_users_count }}</dd>
                                 </div>
                             </dl>
+
+                            @php
+                                $rq = $roomQuotas[$room->id] ?? null;
+                            @endphp
+                            @if ($rq)
+                                <div class="mt-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800/90 space-y-2">
+                                    <div class="flex items-center justify-between text-[11px]">
+                                        <span class="text-slate-400">Kuota Storage</span>
+                                        <span class="font-mono {{ $rq['is_full'] ? 'text-rose-400' : ($rq['is_warning'] ? 'text-amber-300' : 'text-emerald-300') }}">
+                                            {{ $rq['used_label'] }} / {{ $rq['quota_label'] }}
+                                        </span>
+                                    </div>
+                                    <div class="h-1.5 w-full rounded-full bg-slate-900 overflow-hidden">
+                                        <div
+                                            class="h-full {{ $rq['is_full'] ? 'bg-rose-500' : ($rq['is_warning'] ? 'bg-amber-400' : 'bg-emerald-400') }}"
+                                            style="width: {{ max(2, $rq['percent']) }}%"
+                                        ></div>
+                                    </div>
+                                    <form method="POST" action="{{ route('super-admin.rooms.quota', $room->slug) }}" class="flex items-center gap-1.5 pt-1">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input
+                                            type="number"
+                                            name="storage_quota_gb"
+                                            min="5"
+                                            max="4096"
+                                            value="{{ $rq['quota_gb'] }}"
+                                            class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-[11px] text-slate-100"
+                                            aria-label="Kuota GB {{ $room->name }}"
+                                        >
+                                        <span class="text-[11px] text-slate-400">GB</span>
+                                        <button type="submit" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-yellow-400/30 text-[11px] font-semibold text-yellow-300 cursor-pointer">
+                                            Simpan Kuota
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
                         </div>
 
                         <div class="mt-5">

@@ -735,6 +735,31 @@
         @endif
     @endif
 
+    @if (! empty($storageQuota))
+        <section class="px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-emerald-400/30 font-mono text-emerald-300 font-semibold shrink-0">
+                    STORAGE {{ $room->code }}
+                </span>
+                <div class="min-w-0">
+                    <div class="text-slate-200 font-medium">
+                        Terpakai <strong class="font-mono text-cyan-400">{{ $storageQuota['used_label'] }}</strong> dari kuota <strong class="font-mono text-slate-100">{{ $storageQuota['quota_label'] }}</strong>
+                        <span class="text-slate-400">(sisa {{ $storageQuota['remaining_label'] }})</span>
+                    </div>
+                </div>
+            </div>
+            <div class="w-full sm:w-56 flex items-center gap-2 shrink-0">
+                <div class="flex-1 h-2 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+                    <div
+                        class="h-full {{ $storageQuota['is_full'] ? 'bg-rose-500' : ($storageQuota['is_warning'] ? 'bg-amber-400' : 'bg-emerald-400') }}"
+                        style="width: {{ max(2, $storageQuota['percent']) }}%"
+                    ></div>
+                </div>
+                <span class="font-mono text-[11px] text-slate-300 w-12 text-right">{{ $storageQuota['percent'] }}%</span>
+            </div>
+        </section>
+    @endif
+
     @if (count($specialMenus) > 0)
         <section class="p-5 rounded-xl bg-slate-900 border border-slate-800">
             <div class="flex items-center justify-between mb-4">

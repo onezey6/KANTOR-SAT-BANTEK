@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\ResolvesCurrentRoom;
 use App\Http\Controllers\Controller;
 use App\Models\Pid\PidContent;
 use App\Services\AuditLogger;
+use App\Services\RoomStorageQuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class PidController extends Controller
 {
     use ResolvesCurrentRoom;
+
+    public function __construct(private RoomStorageQuotaService $quota) {}
 
     /**
      * Standard activity presets for PID documentation filtering.
@@ -137,6 +140,14 @@ class PidController extends Controller
 
         $requestedMediaType = $validated['media_type'] ?? 'auto';
 
+        if (count($uploadedFiles) > 0) {
+            $totalIncomingBytes = 0;
+            foreach ($uploadedFiles as $f) {
+                $totalIncomingBytes += (int) $f->getSize();
+            }
+            $this->quota->ensureCanStore($room, $totalIncomingBytes, $request->hasFile('files') ? 'files' : 'file');
+        }
+
         if (count($uploadedFiles) === 0) {
             PidContent::query()->create([
                 'room_id' => $room->id,
@@ -173,6 +184,7 @@ class PidController extends Controller
                         : (str_starts_with($mime, 'audio/') ? 'lainnya' : 'dokumen')));
 
             $filePath = Storage::disk('local')->putFile('rooms/pid/contents', $file);
+            $this->quota->forget($room);
             $seqNumber = $batchOffset + $idx + 1;
             $titleSuffix = $totalCount > 1 ? ' (#'.$seqNumber.')' : '';
 
@@ -256,6 +268,7 @@ class PidController extends Controller
 
         $title = $content->title;
         $content->delete();
+        $this->quota->forget($room);
 
         return back()->with('status', "Konten PID \"{$title}\" berhasil dihapus.");
     }
