@@ -1317,24 +1317,21 @@
     @php
         $folderGroups = [
             [
-                'key' => 'teknis_ops',
-                'label' => 'Teknis & Operasional',
-                'subtitle' => 'Tupoksi, Jibom, KBRN & Posko',
-                'categories' => ['Teknis Bantek', 'Operasional'],
+                'key' => \App\Models\LearningModule::BIDANG_DEN_BANG,
+                'label' => 'Den Bang',
+                'subtitle' => 'Detasemen Pengembangan',
                 'accent' => 'text-emerald-300',
             ],
             [
-                'key' => 'senpi_sop',
-                'label' => 'Senpi, Logistik & SOP',
-                'subtitle' => 'Piket 12 Jam, SIMSA & Prosedur',
-                'categories' => ['Senpi & Logistik', 'SOP & Prosedur'],
+                'key' => \App\Models\LearningModule::BIDANG_DEN_BANTIS,
+                'label' => 'Den Bantis',
+                'subtitle' => 'Detasemen Bantuan Teknis',
                 'accent' => 'text-yellow-300',
             ],
             [
-                'key' => 'pembinaan_umum',
-                'label' => 'Disiplin & Administrasi',
-                'subtitle' => 'Pembinaan, Etika & Zona Integritas',
-                'categories' => ['Pembinaan & Disiplin', 'Administrasi & Umum'],
+                'key' => \App\Models\LearningModule::BIDANG_PERATURAN,
+                'label' => 'Peraturan',
+                'subtitle' => 'Peraturan, Perkap & SOP',
                 'accent' => 'text-cyan-300',
             ],
         ];
@@ -1391,7 +1388,7 @@
             <div class="folder-stage grid grid-cols-1 md:grid-cols-3 gap-7 pt-4">
                 @foreach ($folderGroups as $fIdx => $folder)
                     @php
-                        $folderModules = $modules->filter(fn ($m) => in_array($m->category, $folder['categories'], true))->values();
+                        $folderModules = $modules->filter(fn ($m) => ($m->bidang ?? \App\Models\LearningModule::BIDANG_DEN_BANG) === $folder['key'])->values();
                         $sheet1 = $folderModules->get(0);
                         $sheet2 = $folderModules->get(1) ?? $sheet1;
                     @endphp
@@ -1399,8 +1396,8 @@
                         role="button"
                         tabindex="0"
                         data-folder-key="{{ $folder['key'] }}"
-                        onclick="selectModuleFolder(@js($folder['key']), @js($folder['categories']), this)"
-                        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectModuleFolder(@js($folder['key']), @js($folder['categories']), this); }"
+                        onclick="selectModuleFolder(@js($folder['key']), this)"
+                        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectModuleFolder(@js($folder['key']), this); }"
                         class="reveal-item bantek-folder group"
                         style="transition-delay: {{ $fIdx * 110 }}ms;"
                         aria-label="Buka folder {{ $folder['label'] }} ({{ $folderModules->count() }} modul)"
@@ -1508,6 +1505,7 @@
             <div id="profile-modules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 @forelse ($modules as $modIdx => $mod)
                     <article
+                        data-module-bidang="{{ $mod->bidang ?? \App\Models\LearningModule::BIDANG_DEN_BANG }}"
                         data-module-category="{{ $mod->category }}"
                         class="reveal-item profile-module-card spotlight-card p-6 rounded-2xl bg-[#061c14]/90 border border-emerald-500/25 flex flex-col justify-between gap-5"
                         style="transition-delay: {{ ($modIdx % 4) * 75 }}ms;"
@@ -1822,7 +1820,7 @@
             });
         }
 
-        function selectModuleFolder(folderKey, categories, folderEl) {
+        function selectModuleFolder(folderKey, folderEl) {
             const statusEl = document.getElementById('active-folder-status');
             const isClosing = activeFolderKey === folderKey;
 
@@ -1848,14 +1846,14 @@
 
             let shownCount = 0;
             document.querySelectorAll('.profile-module-card').forEach((card) => {
-                const cardCat = card.getAttribute('data-module-category');
-                const visible = Array.isArray(categories) && categories.includes(cardCat);
+                const cardBidang = card.getAttribute('data-module-bidang');
+                const visible = cardBidang === folderKey;
                 card.classList.toggle('hidden', !visible);
                 if (visible) shownCount++;
             });
 
             if (statusEl) {
-                statusEl.textContent = `Folder dibuka: ${shownCount} modul ditemukan (klik lagi untuk tampilkan semua)`;
+                statusEl.textContent = `Folder ${folderKey} dibuka: ${shownCount} modul ditemukan (klik lagi untuk tampilkan semua)`;
             }
 
             animateVisibleModuleCards();
