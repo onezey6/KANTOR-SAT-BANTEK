@@ -640,4 +640,82 @@ class UnitProfileAndLearningModuleTest extends TestCase
             ->assertSee('Daftar Inventaris Kamera Mini')
             ->assertSee('Unit Den Bang');
     }
+
+    public function test_folder_with_prefixed_titles_displays_subfolders_and_filters_subfolder_contents(): void
+    {
+        /** @var User $superAdmin */
+        $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
+
+        Storage::disk('local')->put('learning-modules/dikbangpes-root.pdf', '%PDF-1.4 Root');
+        Storage::disk('local')->put('learning-modules/cellebrite-ufed.pdf', '%PDF-1.4 UFED');
+        Storage::disk('local')->put('learning-modules/df-hanjar.pdf', '%PDF-1.4 DF');
+
+        LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => 'JADWAL DIKBANGPES 2025',
+            'slug' => 'jadwal-dikbangpes-2025',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'folder_name' => '1.1. DIKBANGPES SAT BANTEK 2025',
+            'category' => 'Teknis Bantek',
+            'file_path' => 'learning-modules/dikbangpes-root.pdf',
+            'original_name' => 'jadwal.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => '[MATERI CELLEBRITE] SILABUS CELLEBRITE UFED 4PC',
+            'slug' => 'silabus-cellebrite-ufed-4pc',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'folder_name' => '1.1. DIKBANGPES SAT BANTEK 2025',
+            'category' => 'Teknis Bantek',
+            'file_path' => 'learning-modules/cellebrite-ufed.pdf',
+            'original_name' => 'silabus-cellebrite.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 2048,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        LearningModule::query()->create([
+            'uploaded_by' => $superAdmin->id,
+            'title' => '[MATERI DIRECTION FINDER] MODUL HANJAR DF',
+            'slug' => 'modul-hanjar-df',
+            'bidang' => LearningModule::BIDANG_DEN_BANG,
+            'folder_name' => '1.1. DIKBANGPES SAT BANTEK 2025',
+            'category' => 'Teknis Bantek',
+            'file_path' => 'learning-modules/df-hanjar.pdf',
+            'original_name' => 'modul-df.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 3072,
+            'visibility' => LearningModule::VISIBILITY_ALL_PERSONNEL,
+            'is_published' => true,
+        ]);
+
+        // Opening the parent folder shows subfolder cards and only root file, not subfolder files mixed in
+        $this->actingAs($superAdmin)
+            ->get(route('modules.index', ['bidang' => 'Den Bang', 'folder' => '1.1. DIKBANGPES SAT BANTEK 2025']))
+            ->assertOk()
+            ->assertSee('MATERI CELLEBRITE')
+            ->assertSee('MATERI DIRECTION FINDER')
+            ->assertSee('JADWAL DIKBANGPES 2025')
+            ->assertDontSee('SILABUS CELLEBRITE UFED 4PC')
+            ->assertDontSee('MODUL HANJAR DF');
+
+        // Opening a specific subfolder shows only its files with clean title
+        $this->actingAs($superAdmin)
+            ->get(route('modules.index', [
+                'bidang' => 'Den Bang',
+                'folder' => '1.1. DIKBANGPES SAT BANTEK 2025',
+                'subfolder' => 'MATERI CELLEBRITE',
+            ]))
+            ->assertOk()
+            ->assertSee('Isi Sub-Folder: MATERI CELLEBRITE')
+            ->assertSee('SILABUS CELLEBRITE UFED 4PC')
+            ->assertDontSee('MODUL HANJAR DF')
+            ->assertDontSee('JADWAL DIKBANGPES 2025');
+    }
 }

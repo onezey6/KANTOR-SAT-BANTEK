@@ -140,7 +140,10 @@
 
             {{-- Tombol Back + Breadcrumb Navigasi --}}
             @php
-                if ($selectedFolder !== '') {
+                if ($selectedSubfolder !== '') {
+                    $backUrl = route('modules.index', array_filter(['bidang' => $selectedBidang, 'folder' => $selectedFolder]));
+                    $backLabel = 'Kembali ke Folder '.$selectedFolder;
+                } elseif ($selectedFolder !== '') {
                     $backUrl = $selectedBidang !== '' ? route('modules.index', ['bidang' => $selectedBidang]) : route('modules.index');
                     $backLabel = $selectedBidang !== '' ? 'Kembali ke Folder '.$selectedBidang : 'Kembali ke Semua Bidang';
                 } elseif ($selectedBidang !== '' || $search !== '' || $selectedFormat !== '' || $selectedCategory !== '' || $selectedRoom !== '') {
@@ -174,9 +177,19 @@
                     @endif
                     @if ($selectedFolder !== '')
                         <span class="text-slate-500">&rsaquo;</span>
-                        <span class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-bold">
-                            📁 {{ $selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder }}
-                        </span>
+                        @if ($selectedSubfolder !== '')
+                            <a href="{{ route('modules.index', array_filter(['bidang' => $selectedBidang, 'folder' => $selectedFolder])) }}" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-yellow-400 text-slate-300">
+                                📁 {{ $selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder }}
+                            </a>
+                            <span class="text-slate-500">&rsaquo;</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-bold">
+                                📂 {{ $selectedSubfolder }}
+                            </span>
+                        @else
+                            <span class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-300 font-bold">
+                                📁 {{ $selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder }}
+                            </span>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -260,7 +273,7 @@
                         <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs cursor-pointer transition">
                             Terapkan Filter
                         </button>
-                        @if ($search !== '' || $selectedCategory !== '' || $selectedFormat !== '' || $selectedRoom !== '' || $selectedBidang !== '' || $selectedFolder !== '')
+                        @if ($search !== '' || $selectedCategory !== '' || $selectedFormat !== '' || $selectedRoom !== '' || $selectedBidang !== '' || $selectedFolder !== '' || $selectedSubfolder !== '')
                             <a href="{{ route('modules.index') }}" class="py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 hover:border-yellow-400 flex items-center">
                                 Reset
                             </a>
@@ -368,12 +381,56 @@
                     @endforeach
                 </div>
             </section>
+        @elseif ($subfolders->isNotEmpty())
+            <section id="module-folders-section" class="p-5 sm:p-6 rounded-2xl sal-card space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-yellow-400/15">
+                    <h2 class="text-sm sm:text-base font-bold text-yellow-300 font-mono uppercase tracking-wider">
+                        Sub-Folder &mdash; {{ $selectedFolder }} ({{ $subfolders->count() }} Sub-Folder)
+                    </h2>
+                    <span class="text-xs text-slate-400">Klik sub-folder untuk membuka daftar materinya</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                    @foreach ($subfolders as $sub)
+                        <a
+                            href="{{ route('modules.index', array_filter(['bidang' => $selectedBidang, 'folder' => $selectedFolder, 'subfolder' => $sub['name']])) }}"
+                            class="group p-4 rounded-xl bg-slate-950/80 border border-emerald-500/20 hover:border-yellow-400/65 hover:bg-emerald-950/40 transition flex items-start gap-3.5"
+                        >
+                            <div class="w-11 h-11 rounded-xl bg-yellow-400/15 border border-yellow-400/40 flex items-center justify-center text-yellow-300 shrink-0 group-hover:scale-105 transition-transform">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="text-sm font-bold text-slate-100 group-hover:text-yellow-300 transition line-clamp-2 leading-snug min-h-[2.4rem]" title="{{ $sub['name'] }}">
+                                    {{ $sub['name'] }}
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                                    <span class="text-emerald-300 font-semibold">{{ $sub['count'] }} file</span>
+                                    <span class="text-slate-600">&bull;</span>
+                                    <span class="text-slate-400">{{ $sub['total_size_label'] }}</span>
+                                </div>
+                                @if (! empty($sub['types']))
+                                    <div class="flex flex-wrap gap-1 pt-0.5">
+                                        @foreach (array_slice($sub['types'], 0, 3) as $ftype)
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-[10px] font-mono text-yellow-300/90">{{ $ftype }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
         @endif
 
         @php
-            $hasFolderSections = ($selectedBidang === '' && $foldersByBidang->isNotEmpty()) || $folders->isNotEmpty();
-            $showResultsSection = $modules->isNotEmpty() || $selectedFolder !== '' || $isFiltering || ! $hasFolderSections;
-            if ($selectedFolder !== '') {
+            $hasFolderSections = ($selectedBidang === '' && $foldersByBidang->isNotEmpty()) || $folders->isNotEmpty() || $subfolders->isNotEmpty();
+            $showResultsSection = $modules->isNotEmpty() || $selectedSubfolder !== '' || $isFiltering || ! $hasFolderSections;
+            if ($selectedSubfolder !== '') {
+                $resultsHeading = 'Isi Sub-Folder: '.$selectedSubfolder;
+            } elseif ($selectedFolder !== '' && $subfolders->isNotEmpty()) {
+                $resultsHeading = 'File Utama di Folder: '.$selectedFolder;
+            } elseif ($selectedFolder !== '') {
                 $resultsHeading = 'Isi Folder: '.($selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder);
             } elseif ($isFiltering) {
                 $resultsHeading = 'Hasil Pencarian / Filter';
@@ -441,8 +498,13 @@
                                 </div>
                             </div>
 
+                            @php
+                                $displayTitle = $selectedSubfolder !== ''
+                                    ? (preg_replace('/^\[[^\]]+\]\s+/u', '', $mod->title) ?? $mod->title)
+                                    : $mod->title;
+                            @endphp
                             <h2 class="module-title text-base font-bold text-slate-50 leading-snug line-clamp-2 min-h-[2.75rem]">
-                                <a href="{{ route('modules.show', $mod) }}" class="hover:text-yellow-300 transition">{{ $mod->title }}</a>
+                                <a href="{{ route('modules.show', $mod) }}" class="hover:text-yellow-300 transition">{{ $displayTitle }}</a>
                             </h2>
 
                             <p class="module-summary text-xs text-slate-300/90 leading-relaxed line-clamp-2 min-h-[2.25rem]">

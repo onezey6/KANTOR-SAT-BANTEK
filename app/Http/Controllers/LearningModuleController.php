@@ -32,6 +32,7 @@ class LearningModuleController extends Controller
         $search = trim((string) $request->input('q', ''));
         $selectedBidang = trim((string) $request->input('bidang', ''));
         $selectedFolder = trim((string) $request->input('folder', ''));
+        $selectedSubfolder = trim((string) $request->input('subfolder', ''));
         $selectedCategory = trim((string) $request->input('category', ''));
         $selectedFormat = strtolower(trim((string) $request->input('format', '')));
         $selectedRoom = $request->input('room');
@@ -66,8 +67,14 @@ class LearningModuleController extends Controller
             || $selectedCategory !== ''
             || ($selectedRoom !== null && $selectedRoom !== '');
 
+        if ($isFiltering || $selectedFolder === '' || $selectedFolder === '__umum__') {
+            $selectedSubfolder = '';
+        }
+
         $folders = collect();
         $foldersByBidang = collect();
+        $subfolders = collect();
+        $subfolderModuleIds = [];
 
         if ($selectedFolder === '' && ! $isFiltering) {
             if ($selectedBidang !== '') {
@@ -105,6 +112,23 @@ class LearningModuleController extends Controller
                     ->filter()
                     ->values();
             }
+        } elseif ($selectedFolder !== '' && $selectedFolder !== '__umum__' && ! $isFiltering) {
+            $inFolderQuery = (clone $accessibleBase)
+                ->where('folder_name', $selectedFolder);
+
+            if ($selectedBidang !== '') {
+                $inFolderQuery->where('bidang', $selectedBidang);
+            }
+
+            $inFolderRows = $inFolderQuery->get(['id', 'title', 'file_type', 'file_size', 'created_at']);
+            $subfolderModuleIds = $inFolderRows
+                ->filter(fn (LearningModule $mod): bool => $this->extractSubfolderFromTitle($mod->title) !== null)
+                ->pluck('id')
+                ->all();
+
+            if ($selectedSubfolder === '' && $subfolderModuleIds !== []) {
+                $subfolders = $this->buildSubfolderSummaries($inFolderRows);
+            }
         }
 
         $query = LearningModule::query()
@@ -117,6 +141,7 @@ class LearningModuleController extends Controller
 
         if ($search !== '') {
             $selectedFolder = '';
+            $selectedSubfolder = '';
         }
 
         if ($selectedFolder !== '') {
@@ -126,6 +151,12 @@ class LearningModuleController extends Controller
                 });
             } else {
                 $query->where('folder_name', $selectedFolder);
+
+                if ($selectedSubfolder !== '') {
+                    $query->where('title', 'like', '['.$selectedSubfolder.'] %');
+                } elseif (! $isFiltering && $subfolders->isNotEmpty() && $subfolderModuleIds !== []) {
+                    $query->whereNotIn('id', $subfolderModuleIds);
+                }
             }
         } elseif (! $isFiltering && ($folders->isNotEmpty() || $foldersByBidang->isNotEmpty())) {
             $query->where(function ($q): void {
@@ -182,9 +213,11 @@ class LearningModuleController extends Controller
             'bidangStats' => $bidangStats,
             'folders' => $folders,
             'foldersByBidang' => $foldersByBidang,
+            'subfolders' => $subfolders,
             'isFiltering' => $isFiltering,
             'selectedBidang' => $selectedBidang,
             'selectedFolder' => $selectedFolder,
+            'selectedSubfolder' => $selectedSubfolder,
             'categories' => LearningModule::CATEGORIES,
             'rooms' => $rooms,
             'search' => $search,
@@ -766,5 +799,52 @@ class LearningModuleController extends Controller
         $user->loadMissing('room');
 
         return $user->room !== null ? $user->room->name : 'Beranda';
+    }
+
+    private function extractSubfolderFromTitle(string $title): ?string
+    {
+        if (preg_match('/^\[([^\]]+)\]\s+(.+)$/u', $title, $matches) !== 1) {
+            return null;
+        }
+
+        $name = trim($matches[1]);
+        if ($name === '' || ctype_digit($name)) {
+            return null;
+        }
+
+        return $name;
+    }
+
+    /**
+     * Build sorted subfolder summaries from module title prefixes ([SUBFOLDER] ...).
+     *
+     * @param  Collection<int, LearningModule>  $rows
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function buildSubfolderSummaries(Collection $rows): Collection
+    {
+        return $rows
+            ->filter(fn (LearningModule $mod): bool => $this->extractSubfolderFromTitle($mod->title) !== null)
+            ->groupBy(fn (LearningModule $mod): string => (string) $this->extractSubfolderFromTitle($mod->title))
+            ->map(function ($group, $subfolderName): array {
+                $totalSize = (int) $group->sum('file_size');
+                $latestAt = $group->max('created_at');
+
+                return [
+                    'name' => (string) $subfolderName,
+                    'count' => $group->count(),
+                    'total_size' => $totalSize,
+                    'total_size_label' => $this->formatBytes($totalSize),
+                    'types' => $group->pluck('file_type')
+                        ->filter()
+                        ->map(fn ($t): string => strtoupper((string) $t))
+                        ->unique()
+                        ->values()
+                        ->all(),
+                    'latest_at' => $latestAt ? Carbon::parse($latestAt)->timezone('Asia/Jakarta')->format('d M Y') : null,
+                ];
+            })
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 }
