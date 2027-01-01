@@ -13,6 +13,8 @@ use App\Services\LearningModulePreviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -59,25 +61,50 @@ class LearningModuleController extends Controller
             ];
         }
 
-        $folders = collect();
-        if ($selectedBidang !== '' && $selectedFolder === '' && $search === '' && $selectedFormat === '') {
-            $folderRows = (clone $accessibleBase)
-                ->where('bidang', $selectedBidang)
-                ->whereNotNull('folder_name')
-                ->where('folder_name', '!=', '')
-                ->get(['id', 'folder_name', 'file_type', 'file_size']);
+        $isFiltering = $search !== ''
+            || $selectedFormat !== ''
+            || $selectedCategory !== ''
+            || ($selectedRoom !== null && $selectedRoom !== '');
 
-            $folders = $folderRows->groupBy('folder_name')
-                ->map(function ($group, $folderName): array {
-                    return [
-                        'name' => (string) $folderName,
-                        'count' => $group->count(),
-                        'total_size' => (int) $group->sum('file_size'),
-                        'types' => $group->pluck('file_type')->filter()->unique()->values()->all(),
-                    ];
-                })
-                ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
-                ->values();
+        $folders = collect();
+        $foldersByBidang = collect();
+
+        if ($selectedFolder === '' && ! $isFiltering) {
+            if ($selectedBidang !== '') {
+                $folderRows = (clone $accessibleBase)
+                    ->where('bidang', $selectedBidang)
+                    ->whereNotNull('folder_name')
+                    ->where('folder_name', '!=', '')
+                    ->get(['id', 'folder_name', 'file_type', 'file_size', 'created_at']);
+
+                $folders = $this->buildFolderSummaries($folderRows);
+            } else {
+                $allFolderRows = (clone $accessibleBase)
+                    ->whereNotNull('folder_name')
+                    ->where('folder_name', '!=', '')
+                    ->get(['id', 'bidang', 'folder_name', 'file_type', 'file_size', 'created_at']);
+
+                $groupedByBidang = $allFolderRows->groupBy(fn (LearningModule $mod): string => $mod->bidang ?? LearningModule::BIDANG_DEN_BANG);
+
+                $foldersByBidang = collect(LearningModule::BIDANG_OPTIONS)
+                    ->map(function (string $bidangDesc, string $bidangKey) use ($groupedByBidang): ?array {
+                        $rows = $groupedByBidang->get($bidangKey);
+                        if ($rows === null || $rows->isEmpty()) {
+                            return null;
+                        }
+
+                        $folderItems = $this->buildFolderSummaries($rows);
+
+                        return [
+                            'bidang' => $bidangKey,
+                            'description' => $bidangDesc,
+                            'folders' => $folderItems,
+                            'files_count' => $rows->count(),
+                        ];
+                    })
+                    ->filter()
+                    ->values();
+            }
         }
 
         $query = LearningModule::query()
@@ -100,7 +127,7 @@ class LearningModuleController extends Controller
             } else {
                 $query->where('folder_name', $selectedFolder);
             }
-        } elseif ($selectedBidang !== '' && $search === '' && $selectedFormat === '' && $folders->isNotEmpty()) {
+        } elseif (! $isFiltering && ($folders->isNotEmpty() || $foldersByBidang->isNotEmpty())) {
             $query->where(function ($q): void {
                 $q->whereNull('folder_name')->orWhere('folder_name', '');
             });
@@ -154,6 +181,8 @@ class LearningModuleController extends Controller
             'bidangOptions' => LearningModule::BIDANG_OPTIONS,
             'bidangStats' => $bidangStats,
             'folders' => $folders,
+            'foldersByBidang' => $foldersByBidang,
+            'isFiltering' => $isFiltering,
             'selectedBidang' => $selectedBidang,
             'selectedFolder' => $selectedFolder,
             'categories' => LearningModule::CATEGORIES,
@@ -266,6 +295,52 @@ class LearningModuleController extends Controller
             'items' => $items,
             'total' => $total,
         ]);
+    }
+
+    /**
+     * Build sorted folder summary metadata for a collection of modules.
+     *
+     * @param  Collection<int, LearningModule>  $rows
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function buildFolderSummaries(Collection $rows): Collection
+    {
+        return $rows->groupBy('folder_name')
+            ->map(function ($group, $folderName): array {
+                $totalSize = (int) $group->sum('file_size');
+                $latestAt = $group->max('created_at');
+
+                return [
+                    'name' => (string) $folderName,
+                    'count' => $group->count(),
+                    'total_size' => $totalSize,
+                    'total_size_label' => $this->formatBytes($totalSize),
+                    'types' => $group->pluck('file_type')
+                        ->filter()
+                        ->map(fn ($t): string => strtoupper((string) $t))
+                        ->unique()
+                        ->values()
+                        ->all(),
+                    'latest_at' => $latestAt ? Carbon::parse($latestAt)->timezone('Asia/Jakarta')->format('d M Y') : null,
+                ];
+            })
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
+    private function formatBytes(int $bytes): string
+    {
+        if ($bytes >= 1073741824) {
+            return number_format($bytes / 1073741824, 2).' GB';
+        }
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1).' MB';
+        }
+        if ($bytes >= 1024) {
+            return number_format($bytes / 1024, 0).' KB';
+        }
+
+        return $bytes.' B';
     }
 
     public function show(Request $request, LearningModule $learningModule, LearningModulePreviewService $previewService): View

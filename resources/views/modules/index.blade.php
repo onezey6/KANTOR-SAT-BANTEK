@@ -7,6 +7,47 @@
     <title>Modul Pembelajaran Satuan Bantek — Sistem Komando Kantor</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/images/logo-satuan.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        #module-results-grid.is-list-mode {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 0.65rem !important;
+        }
+        @media (min-width: 768px) {
+            #module-results-grid.is-list-mode .module-card {
+                flex-direction: row !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                padding: 0.9rem 1.15rem !important;
+                gap: 1.25rem !important;
+            }
+            #module-results-grid.is-list-mode .module-card-body {
+                flex: 1 1 auto;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 0.35rem;
+            }
+            #module-results-grid.is-list-mode .module-card-footer {
+                flex: 0 0 auto;
+                border-top: 0 !important;
+                padding-top: 0 !important;
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+            }
+            #module-results-grid.is-list-mode .module-meta-col {
+                text-align: right;
+                min-width: 11.5rem;
+            }
+        }
+        #module-results-grid.is-list-mode .module-summary {
+            display: none !important;
+        }
+        #module-results-grid.is-list-mode .module-title {
+            min-height: 0 !important;
+            -webkit-line-clamp: 1 !important;
+        }
+    </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 relative overflow-x-hidden">
     <div class="sal-bg-armor"></div>
@@ -229,35 +270,99 @@
             </form>
         </section>
 
-        {{-- Daftar Folder Materi di Dalam Bidang Terpilih --}}
-        @if ($folders->isNotEmpty())
-            <section id="module-folders-section" class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-bold text-yellow-300 font-mono uppercase tracking-wider">
-                        Folder Materi — {{ $selectedBidang }} ({{ $folders->count() }} Folder)
+        {{-- Daftar Folder Tertata Per Bidang --}}
+        @if ($selectedBidang === '' && $foldersByBidang->isNotEmpty())
+            <section id="module-folders-section" class="space-y-6">
+                @foreach ($foldersByBidang as $group)
+                    <div class="p-5 sm:p-6 rounded-2xl sal-card space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-yellow-400/15">
+                            <div>
+                                <div class="flex items-center gap-2.5">
+                                    <h2 class="text-base sm:text-lg font-extrabold text-yellow-300">{{ $group['bidang'] }}</h2>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-[11px] text-emerald-300">
+                                        {{ $group['folders']->count() }} Folder &bull; {{ $group['files_count'] }} File
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-0.5">{{ $group['description'] }}</p>
+                            </div>
+                            <a
+                                href="{{ route('modules.index', ['bidang' => $group['bidang']]) }}"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-950/80 border border-emerald-500/30 hover:border-yellow-400/60 text-xs font-bold text-emerald-300 hover:text-yellow-300 transition self-start sm:self-auto"
+                            >
+                                <span>Lihat Semua Folder</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                            @foreach ($group['folders'] as $folder)
+                                <a
+                                    href="{{ route('modules.index', ['bidang' => $group['bidang'], 'folder' => $folder['name']]) }}"
+                                    class="group p-4 rounded-xl bg-slate-950/80 border border-emerald-500/20 hover:border-yellow-400/65 hover:bg-emerald-950/40 transition flex items-start gap-3.5"
+                                >
+                                    <div class="w-11 h-11 rounded-xl bg-yellow-400/15 border border-yellow-400/40 flex items-center justify-center text-yellow-300 shrink-0 group-hover:scale-105 transition-transform">
+                                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0 flex-1 space-y-1.5">
+                                        <div class="text-sm font-bold text-slate-100 group-hover:text-yellow-300 transition line-clamp-2 leading-snug min-h-[2.4rem]" title="{{ $folder['name'] }}">
+                                            {{ $folder['name'] }}
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                                            <span class="text-emerald-300 font-semibold">{{ $folder['count'] }} file</span>
+                                            <span class="text-slate-600">&bull;</span>
+                                            <span class="text-slate-400">{{ $folder['total_size_label'] }}</span>
+                                        </div>
+                                        @if (! empty($folder['types']))
+                                            <div class="flex flex-wrap gap-1 pt-0.5">
+                                                @foreach (array_slice($folder['types'], 0, 3) as $ftype)
+                                                    <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-[10px] font-mono text-yellow-300/90">{{ $ftype }}</span>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </section>
+        @elseif ($folders->isNotEmpty())
+            <section id="module-folders-section" class="p-5 sm:p-6 rounded-2xl sal-card space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-yellow-400/15">
+                    <h2 class="text-sm sm:text-base font-bold text-yellow-300 font-mono uppercase tracking-wider">
+                        Folder Materi &mdash; {{ $selectedBidang }} ({{ $folders->count() }} Folder)
                     </h2>
                     <span class="text-xs text-slate-400">Klik folder untuk membuka seluruh materinya</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                     @foreach ($folders as $folder)
                         <a
                             href="{{ route('modules.index', ['bidang' => $selectedBidang, 'folder' => $folder['name']]) }}"
-                            class="group p-4 rounded-2xl sal-card hover:border-yellow-400/65 transition flex items-start gap-3.5"
+                            class="group p-4 rounded-xl bg-slate-950/80 border border-emerald-500/20 hover:border-yellow-400/65 hover:bg-emerald-950/40 transition flex items-start gap-3.5"
                         >
                             <div class="w-11 h-11 rounded-xl bg-yellow-400/15 border border-yellow-400/40 flex items-center justify-center text-yellow-300 shrink-0 group-hover:scale-105 transition-transform">
                                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                     <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>
                                 </svg>
                             </div>
-                            <div class="min-w-0 flex-1 space-y-1">
-                                <div class="text-sm font-bold text-slate-100 group-hover:text-yellow-300 transition truncate" title="{{ $folder['name'] }}">
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="text-sm font-bold text-slate-100 group-hover:text-yellow-300 transition line-clamp-2 leading-snug min-h-[2.4rem]" title="{{ $folder['name'] }}">
                                     {{ $folder['name'] }}
                                 </div>
-                                <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-300">
-                                    <span>{{ $folder['count'] }} file</span>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                                    <span class="text-emerald-300 font-semibold">{{ $folder['count'] }} file</span>
                                     <span class="text-slate-600">&bull;</span>
-                                    <span class="text-slate-400 uppercase">{{ implode(', ', array_slice($folder['types'], 0, 3)) }}</span>
+                                    <span class="text-slate-400">{{ $folder['total_size_label'] }}</span>
                                 </div>
+                                @if (! empty($folder['types']))
+                                    <div class="flex flex-wrap gap-1 pt-0.5">
+                                        @foreach (array_slice($folder['types'], 0, 3) as $ftype)
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-[10px] font-mono text-yellow-300/90">{{ $ftype }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </div>
                         </a>
                     @endforeach
@@ -265,22 +370,68 @@
             </section>
         @endif
 
-        <section id="module-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            @forelse ($modules as $mod)
-                    <article class="p-5 rounded-2xl sal-card flex flex-col justify-between gap-5">
-                        <div class="space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 font-mono text-[11px] font-semibold text-emerald-300">
+        @php
+            $hasFolderSections = ($selectedBidang === '' && $foldersByBidang->isNotEmpty()) || $folders->isNotEmpty();
+            $showResultsSection = $modules->isNotEmpty() || $selectedFolder !== '' || $isFiltering || ! $hasFolderSections;
+            if ($selectedFolder !== '') {
+                $resultsHeading = 'Isi Folder: '.($selectedFolder === '__umum__' ? 'File Umum (Tanpa Folder)' : $selectedFolder);
+            } elseif ($isFiltering) {
+                $resultsHeading = 'Hasil Pencarian / Filter';
+            } else {
+                $resultsHeading = 'Dokumen Umum & Peraturan (Tanpa Folder)';
+            }
+        @endphp
+
+        <div id="module-results-wrapper" class="space-y-4 {{ $showResultsSection ? '' : 'hidden' }}">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <h2 id="module-results-heading" class="text-sm sm:text-base font-bold text-slate-100">
+                        {{ $resultsHeading }}
+                    </h2>
+                    <span id="module-results-subcount" class="px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 font-mono text-[11px] text-emerald-300">
+                        {{ $modules->total() }} file
+                    </span>
+                </div>
+
+                {{-- Toggle Tampilan Kartu / Daftar --}}
+                <div class="inline-flex items-center p-1 rounded-xl bg-slate-950 border border-slate-700/80 text-xs font-bold" role="group" aria-label="Pilih tampilan daftar materi">
+                    <button
+                        type="button"
+                        id="btn-view-grid"
+                        onclick="setModuleViewMode('grid')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/25 text-yellow-300 border border-yellow-400/40 cursor-pointer transition"
+                    >
+                        <span aria-hidden="true">&#x25A6;</span>
+                        <span>Kartu</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-view-list"
+                        onclick="setModuleViewMode('list')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 border border-transparent cursor-pointer transition"
+                    >
+                        <span aria-hidden="true">&#x2630;</span>
+                        <span>Daftar</span>
+                    </button>
+                </div>
+            </div>
+
+            <section id="module-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                @forelse ($modules as $mod)
+                    <article class="module-card p-5 rounded-2xl sal-card flex flex-col justify-between gap-4">
+                        <div class="module-card-body space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 font-mono text-[11px] font-semibold text-emerald-300 shrink-0">
                                         {{ $mod->bidang ?? 'Den Bang' }}
                                     </span>
                                     @if ($mod->folder_name)
-                                        <a href="{{ route('modules.index', ['bidang' => $mod->bidang ?? 'Den Bang', 'folder' => $mod->folder_name]) }}" class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono text-[10px] font-semibold text-yellow-300 hover:bg-yellow-400/25 truncate max-w-[170px]">
+                                        <a href="{{ route('modules.index', ['bidang' => $mod->bidang ?? 'Den Bang', 'folder' => $mod->folder_name]) }}" class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono text-[10px] font-semibold text-yellow-300 hover:bg-yellow-400/25 truncate max-w-[165px]">
                                             📁 {{ $mod->folder_name }}
                                         </a>
                                     @endif
                                 </div>
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex items-center gap-1.5 shrink-0">
                                     @if ($mod->visibility === \App\Models\LearningModule::VISIBILITY_ROOM_ONLY)
                                         <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 font-mono text-[10px] text-amber-300">KHUSUS RUANG</span>
                                     @endif
@@ -290,36 +441,38 @@
                                 </div>
                             </div>
 
-                            <h2 class="text-base font-bold text-slate-50 leading-snug">
+                            <h2 class="module-title text-base font-bold text-slate-50 leading-snug line-clamp-2 min-h-[2.75rem]">
                                 <a href="{{ route('modules.show', $mod) }}" class="hover:text-yellow-300 transition">{{ $mod->title }}</a>
                             </h2>
 
-                            <p class="text-xs text-slate-300/90 leading-relaxed">
-                                {{ $mod->summary ?: \Illuminate\Support\Str::limit((string) $mod->description, 140) }}
+                            <p class="module-summary text-xs text-slate-300/90 leading-relaxed line-clamp-2 min-h-[2.25rem]">
+                                {{ $mod->summary ?: (\Illuminate\Support\Str::limit((string) $mod->description, 140) ?: 'Dokumen resmi '.($mod->bidang ?? 'Satuan Bantek').'.') }}
                             </p>
                         </div>
 
-                        <div class="pt-4 border-t border-yellow-400/15 space-y-3">
-                            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                                <span>{{ $mod->room ? $mod->room->name : 'Lintas Satuan Bantek' }}</span>
-                                <span>{{ $mod->download_count }} unduhan</span>
-                            </div>
-                            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400/90">
-                                <span class="inline-flex items-center gap-1.5 text-emerald-300/90" title="Waktu modul ditambahkan">
-                                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <polyline points="12 6 12 12 16 14"/>
-                                    </svg>
-                                    <span>{{ $mod->created_at?->timezone('Asia/Jakarta')->format('d M Y • H:i') }} WIB</span>
-                                </span>
-                                <span class="text-slate-500">{{ $mod->created_at?->timezone('Asia/Jakarta')->diffForHumans() }}</span>
+                        <div class="module-card-footer pt-3.5 border-t border-yellow-400/15 space-y-3">
+                            <div class="module-meta-col space-y-1">
+                                <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+                                    <span>{{ $mod->room ? $mod->room->name : 'Lintas Satuan Bantek' }}</span>
+                                    <span>{{ $mod->download_count }} unduhan</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400/90">
+                                    <span class="inline-flex items-center gap-1.5 text-emerald-300/90" title="Waktu modul ditambahkan">
+                                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <polyline points="12 6 12 12 16 14"/>
+                                        </svg>
+                                        <span>{{ $mod->created_at?->timezone('Asia/Jakarta')->format('d M Y • H:i') }} WIB</span>
+                                    </span>
+                                    <span class="text-slate-500">{{ $mod->created_at?->timezone('Asia/Jakarta')->diffForHumans() }}</span>
+                                </div>
                             </div>
 
                             <div class="flex items-center gap-2">
-                                <a href="{{ route('modules.show', $mod) }}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center transition">
+                                <a href="{{ route('modules.show', $mod) }}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center whitespace-nowrap transition">
                                     Detail &amp; Pratinjau
                                 </a>
-                                <a href="{{ route('modules.download', $mod) }}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition">
+                                <a href="{{ route('modules.download', $mod) }}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
                                     Unduh
                                 </a>
                                 @if ($mod->canBeManagedBy(auth()->user()))
@@ -352,14 +505,13 @@
                         </div>
                     </article>
                 @empty
-                    @if ($folders->isEmpty())
-                        <div class="col-span-full p-10 rounded-2xl sal-card text-center space-y-2">
-                            <div class="text-sm font-semibold text-slate-200">Tidak ada modul pembelajaran pada pilihan ini.</div>
-                            <p class="text-xs text-slate-400">Pilih bidang lain, ubah kata kunci pencarian, atau unggah materi baru di Kelola Modul.</p>
-                        </div>
-                    @endif
-            @endforelse
-        </section>
+                    <div class="col-span-full p-10 rounded-2xl sal-card text-center space-y-2">
+                        <div class="text-sm font-semibold text-slate-200">Tidak ada modul pembelajaran pada pilihan ini.</div>
+                        <p class="text-xs text-slate-400">Pilih bidang lain, ubah kata kunci pencarian, atau unggah materi baru di Kelola Modul.</p>
+                    </div>
+                @endforelse
+            </section>
+        </div>
 
         @if ($modules->hasPages())
             <div id="module-pagination" class="pt-2">
@@ -369,19 +521,56 @@
     </main>
 
     <script>
+        function setModuleViewMode(mode) {
+            const grid = document.getElementById('module-results-grid');
+            const btnGrid = document.getElementById('btn-view-grid');
+            const btnList = document.getElementById('btn-view-list');
+            if (!grid || !btnGrid || !btnList) return;
+
+            const isList = mode === 'list';
+            grid.classList.toggle('is-list-mode', isList);
+
+            btnGrid.className = isList
+                ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 border border-transparent cursor-pointer transition'
+                : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/25 text-yellow-300 border border-yellow-400/40 cursor-pointer transition';
+
+            btnList.className = isList
+                ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/25 text-yellow-300 border border-yellow-400/40 cursor-pointer transition'
+                : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 border border-transparent cursor-pointer transition';
+
+            try {
+                localStorage.setItem('bantek_modul_view_mode', isList ? 'list' : 'grid');
+            } catch (_) {}
+        }
+
+        (function initModuleViewMode() {
+            try {
+                const saved = localStorage.getItem('bantek_modul_view_mode');
+                if (saved === 'list') {
+                    setModuleViewMode('list');
+                }
+            } catch (_) {}
+        })();
+
         (function initModuleLiveGridSearch() {
             const input = document.getElementById('module-live-search-input');
+            const wrapper = document.getElementById('module-results-wrapper');
             const grid = document.getElementById('module-results-grid');
+            const headingEl = document.getElementById('module-results-heading');
+            const subcountEl = document.getElementById('module-results-subcount');
             const countBadge = document.getElementById('module-count-badge');
             const foldersSection = document.getElementById('module-folders-section');
             const pagination = document.getElementById('module-pagination');
             const form = input ? input.closest('form') : null;
-            if (!input || !grid || !countBadge) return;
+            if (!input || !grid || !countBadge || !wrapper) return;
 
             const searchEndpoint = @json(route('modules.search'));
             const activeBidang = @json($selectedBidang);
             const initialGridHtml = grid.innerHTML;
             const initialBadgeText = countBadge.textContent;
+            const initialHeadingText = headingEl ? headingEl.textContent : '';
+            const initialSubcountText = subcountEl ? subcountEl.textContent : '';
+            const initialWrapperHidden = wrapper.classList.contains('hidden');
             let timer = null;
             let controller = null;
 
@@ -395,55 +584,60 @@
 
             function renderModuleCard(item) {
                 const folderBadge = item.folder_name && item.folder_url
-                    ? `<a href="${escapeHtml(item.folder_url)}" class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono text-[10px] font-semibold text-yellow-300 hover:bg-yellow-400/25 truncate max-w-[170px]">📁 ${escapeHtml(item.folder_name)}</a>`
+                    ? `<a href="${escapeHtml(item.folder_url)}" class="px-2 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/35 font-mono text-[10px] font-semibold text-yellow-300 hover:bg-yellow-400/25 truncate max-w-[165px]">📁 ${escapeHtml(item.folder_name)}</a>`
                     : '';
                 const roomOnlyBadge = item.visibility === 'room_only'
                     ? '<span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 font-mono text-[10px] text-amber-300">KHUSUS RUANG</span>'
                     : '';
+                const summaryText = item.summary && item.summary.trim() !== ''
+                    ? item.summary
+                    : `Dokumen resmi ${item.bidang || 'Satuan Bantek'}.`;
 
                 return `
-                    <article class="p-5 rounded-2xl sal-card flex flex-col justify-between gap-5">
-                        <div class="space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 font-mono text-[11px] font-semibold text-emerald-300">
+                    <article class="module-card p-5 rounded-2xl sal-card flex flex-col justify-between gap-4">
+                        <div class="module-card-body space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 font-mono text-[11px] font-semibold text-emerald-300 shrink-0">
                                         ${escapeHtml(item.bidang)}
                                     </span>
                                     ${folderBadge}
                                 </div>
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex items-center gap-1.5 shrink-0">
                                     ${roomOnlyBadge}
                                     <span class="px-2 py-0.5 rounded bg-slate-950 border border-yellow-400/25 font-mono text-[10px] text-yellow-300 uppercase">
                                         ${escapeHtml(item.file_type)} &bull; ${escapeHtml(item.file_size)}
                                     </span>
                                 </div>
                             </div>
-                            <h2 class="text-base font-bold text-slate-50 leading-snug">
+                            <h2 class="module-title text-base font-bold text-slate-50 leading-snug line-clamp-2 min-h-[2.75rem]">
                                 <a href="${escapeHtml(item.show_url)}" class="hover:text-yellow-300 transition">${escapeHtml(item.title)}</a>
                             </h2>
-                            <p class="text-xs text-slate-300/90 leading-relaxed">
-                                ${escapeHtml(item.summary)}
+                            <p class="module-summary text-xs text-slate-300/90 leading-relaxed line-clamp-2 min-h-[2.25rem]">
+                                ${escapeHtml(summaryText)}
                             </p>
                         </div>
-                        <div class="pt-4 border-t border-yellow-400/15 space-y-3">
-                            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                                <span>${escapeHtml(item.room_name)}</span>
-                                <span>${item.download_count} unduhan</span>
-                            </div>
-                            <div class="flex items-center justify-between text-[11px] font-mono text-emerald-300/90">
-                                <span class="inline-flex items-center gap-1.5">
-                                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <polyline points="12 6 12 12 16 14"/>
-                                    </svg>
-                                    <span>${escapeHtml(item.created_at_label)}</span>
-                                </span>
+                        <div class="module-card-footer pt-3.5 border-t border-yellow-400/15 space-y-3">
+                            <div class="module-meta-col space-y-1">
+                                <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+                                    <span>${escapeHtml(item.room_name)}</span>
+                                    <span>${item.download_count} unduhan</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-emerald-300/90">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <polyline points="12 6 12 12 16 14"/>
+                                        </svg>
+                                        <span>${escapeHtml(item.created_at_label)}</span>
+                                    </span>
+                                </div>
                             </div>
                             <div class="flex items-center gap-2">
-                                <a href="${escapeHtml(item.show_url)}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center transition">
+                                <a href="${escapeHtml(item.show_url)}" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs text-center whitespace-nowrap transition">
                                     Detail &amp; Pratinjau
                                 </a>
-                                <a href="${escapeHtml(item.download_url)}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs transition">
+                                <a href="${escapeHtml(item.download_url)}" class="py-2 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
                                     Unduh
                                 </a>
                             </div>
@@ -456,6 +650,9 @@
                 if (controller) controller.abort();
                 if (foldersSection) foldersSection.classList.remove('hidden');
                 if (pagination) pagination.classList.remove('hidden');
+                wrapper.classList.toggle('hidden', initialWrapperHidden);
+                if (headingEl) headingEl.textContent = initialHeadingText;
+                if (subcountEl) subcountEl.textContent = initialSubcountText;
                 grid.innerHTML = initialGridHtml;
                 countBadge.textContent = initialBadgeText;
             }
@@ -466,6 +663,9 @@
 
                 if (foldersSection) foldersSection.classList.add('hidden');
                 if (pagination) pagination.classList.add('hidden');
+                wrapper.classList.remove('hidden');
+                if (headingEl) headingEl.textContent = `Hasil Pencarian: "${q}"`;
+                if (subcountEl) subcountEl.textContent = 'Mencari...';
                 countBadge.textContent = 'Mencari...';
 
                 try {
@@ -488,6 +688,7 @@
                     const data = await res.json();
 
                     countBadge.textContent = `${data.total} Materi Ditemukan`;
+                    if (subcountEl) subcountEl.textContent = `${data.total} file`;
 
                     if (!data.items || data.items.length === 0) {
                         grid.innerHTML = `
